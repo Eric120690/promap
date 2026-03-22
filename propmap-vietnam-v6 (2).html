@@ -1,0 +1,3297 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PropMap — Bản Đồ Đầu Tư BĐS Việt Nam</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --ink: #0b0e14;
+  --ink2: #13181f;
+  --ink3: #1a2030;
+  --ink4: #222b3a;
+  --smoke: rgba(255,255,255,0.05);
+  --line: rgba(255,255,255,0.07);
+  --line2: rgba(255,255,255,0.13);
+  --fg: #dde3ed;
+  --fg2: #7d8fa8;
+  --fg3: #3d4f66;
+  --gold: #e8a020;
+  --gold2: #f5c842;
+  --emerald: #00c896;
+  --sapphire: #2e8fff;
+  --ruby: #ff4d6d;
+  --amber: #ff9500;
+  --r: 14px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--ink);color:var(--fg);font-family:'Be Vietnam Pro',sans-serif;font-size:14px}
+::-webkit-scrollbar{width:3px}::-webkit-scrollbar-thumb{background:var(--ink4);border-radius:2px}
+
+/* ── HEADER ── */
+#hdr{
+  position:fixed;top:0;left:0;right:0;z-index:1000;
+  height:52px;background:rgba(11,14,20,0.96);backdrop-filter:blur(24px);
+  border-bottom:1px solid var(--line);
+  display:flex;align-items:center;gap:12px;padding:0 14px;flex-wrap:wrap;
+}
+.logo{
+  font-family:'Playfair Display',serif;font-weight:800;font-size:17px;
+  background:linear-gradient(120deg,var(--gold),var(--gold2),var(--amber));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  letter-spacing:-0.5px;white-space:nowrap;
+}
+.logo-sub{font-size:10px;color:var(--fg3);-webkit-text-fill-color:var(--fg3);font-weight:400;margin-left:2px}
+
+#searchbox{
+  flex:1;max-width:340px;
+  background:var(--ink3);border:1px solid var(--line2);
+  border-radius:8px;display:flex;align-items:center;gap:8px;padding:0 11px;height:34px;
+}
+#searchbox input{background:none;border:none;outline:none;color:var(--fg);font-family:inherit;font-size:12px;flex:1}
+#searchbox input::placeholder{color:var(--fg3)}
+
+.hdr-chips{display:flex;gap:6px;margin-left:6px}
+.chip{
+  background:var(--ink3);border:1px solid var(--line2);
+  color:var(--fg2);font-size:11px;font-family:inherit;font-weight:500;
+  border-radius:20px;padding:4px 11px;cursor:pointer;transition:all .15s;white-space:nowrap
+}
+.chip:hover,.chip.on{background:var(--gold);color:#000;border-color:var(--gold);font-weight:700}
+
+.hdr-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.hdr-stat{text-align:right}
+.hdr-stat-v{font-family:'Playfair Display',serif;font-size:14px;color:var(--gold);font-weight:700}
+.hdr-stat-l{font-size:9px;color:var(--fg3);text-transform:uppercase;letter-spacing:.6px}
+.btn-cta{
+  background:linear-gradient(135deg,var(--gold),var(--amber));
+  color:#000;font-weight:700;font-size:11px;border:none;border-radius:20px;
+  padding:7px 15px;cursor:pointer;transition:opacity .2s;white-space:nowrap
+}
+.btn-cta:hover{opacity:.85}
+
+/* ── LAYOUT ── */
+#app{position:fixed;top:52px;left:0;right:0;bottom:0;display:flex}
+
+/* ── SIDEBAR ── */
+#sb{
+  width:340px;min-width:340px;
+  background:var(--ink2);border-right:1px solid var(--line);
+  display:flex;flex-direction:column;overflow:clip;
+}
+
+/* Filter */
+#fp{padding:12px;background:var(--ink3);border-bottom:1px solid var(--line)}
+.fl{font-size:9px;color:var(--fg3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:5px;font-weight:600}
+.fr{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.fb{
+  background:var(--ink4);border:1px solid var(--line2);
+  color:var(--fg2);font-size:10px;font-family:inherit;font-weight:500;
+  border-radius:20px;padding:3px 10px;cursor:pointer;transition:all .15s;white-space:nowrap
+}
+.fb:hover,.fb.on{background:var(--gold);color:#000;border-color:var(--gold);font-weight:700}
+.frow{display:flex;gap:6px}
+.fsel{
+  flex:1;background:var(--ink4);border:1px solid var(--line2);
+  color:var(--fg2);font-family:inherit;font-size:11px;
+  border-radius:8px;padding:5px 8px;outline:none;cursor:pointer
+}
+.fsel option{background:var(--ink3)}
+
+/* Sort bar */
+#sbar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line)}
+.rcnt{font-size:11px;color:var(--fg2);flex:1}.rcnt strong{color:var(--gold);font-family:'Playfair Display',serif}
+.ssort{background:var(--ink4);border:1px solid var(--line2);color:var(--fg2);font-family:inherit;font-size:10px;border-radius:6px;padding:3px 7px;outline:none;cursor:pointer}
+.ssort option{background:var(--ink3)}
+
+/* Cards */
+#plist{
+  flex:1;overflow-y:auto;
+  padding:8px 12px 8px 8px;
+  display:flex;flex-direction:column;gap:6px;
+  scrollbar-gutter:stable;
+  min-height:0;
+}
+
+.pc{
+  background:var(--ink3);border:1px solid var(--line);border-radius:var(--r);
+  padding:11px;cursor:pointer;transition:border-color .2s,background .2s;
+  position:relative;overflow:visible;
+  flex-shrink:0;
+}
+.pc::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,var(--gold),var(--amber));opacity:0;transition:opacity .2s;
+  border-radius:var(--r) var(--r) 0 0;}
+.pc:hover,.pc.sel{border-color:rgba(232,160,32,.5);background:var(--ink4)}
+.pc:hover::before,.pc.sel::before{opacity:1}
+
+.pc-top{display:flex;gap:9px;align-items:flex-start;margin-bottom:7px}
+.pc-icon{width:46px;height:46px;border-radius:10px;background:var(--ink4);font-size:20px;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;border:1px solid var(--line2)}
+.pc-meta{flex:1;min-width:0}
+.pc-name{font-weight:700;font-size:12px;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc-loc{font-size:10px;color:var(--fg3);margin-top:1px}
+
+/* AI Score badge */
+.ai-score{
+  display:flex;flex-direction:column;align-items:center;flex-shrink:0;
+  background:var(--ink4);border:1px solid var(--line2);border-radius:10px;padding:4px 8px
+}
+.ai-score-v{font-family:'Playfair Display',serif;font-size:16px;font-weight:700}
+.ai-score-l{font-size:8px;color:var(--fg3);text-transform:uppercase;letter-spacing:.5px}
+.score-s{color:#ff4d6d}.score-m{color:var(--amber)}.score-g{color:var(--emerald)}
+
+.pc-row{display:flex;gap:10px;margin-bottom:6px}
+.pc-kv{flex:1}
+.pc-v{font-size:13px;font-weight:700;color:var(--gold)}
+.pc-l{font-size:9px;color:var(--fg3)}
+
+.pc-foot{display:flex;align-items:center;gap:6px}
+.stars{color:var(--gold);font-size:10px}
+.rct{font-size:9px;color:var(--fg3)}
+.pbw{flex:1;background:var(--ink4);border-radius:3px;height:3px;overflow:hidden}
+.pbb{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--emerald),var(--sapphire))}
+.spct{font-size:9px;color:var(--fg3)}
+
+.bgs{display:flex;gap:4px;margin-bottom:5px}
+.bg{font-size:8px;font-weight:700;padding:2px 6px;border-radius:8px;text-transform:uppercase;letter-spacing:.3px}
+.bg-hot{background:rgba(255,77,109,.15);color:#ff7090;border:1px solid rgba(255,77,109,.25)}
+.bg-new{background:rgba(0,200,150,.15);color:#00c896;border:1px solid rgba(0,200,150,.25)}
+.bg-up{background:rgba(46,143,255,.15);color:#6ab4ff;border:1px solid rgba(46,143,255,.25)}
+.bg-deal{background:rgba(232,160,32,.15);color:var(--gold);border:1px solid rgba(232,160,32,.25)}
+
+/* ── MAP ── */
+#mc{flex:1;position:relative}
+#map{width:100%;height:100%}
+.leaflet-container{background:#0b0e14!important}
+.leaflet-tile{filter:brightness(.75) saturate(.5) hue-rotate(190deg) contrast(1.1)}
+.leaflet-control-zoom{display:none}
+
+/* Map overlay panels */
+.mop{
+  position:absolute;z-index:500;
+  background:rgba(13,17,24,0.93);border:1px solid var(--line2);
+  border-radius:12px;backdrop-filter:blur(16px);padding:11px 13px
+}
+#mop-radius{top:12px;right:12px;min-width:170px}
+.mop-title{font-size:9px;color:var(--fg3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px;font-weight:600}
+.rad-val{font-family:'Playfair Display',serif;font-size:24px;color:var(--gold);font-weight:700;line-height:1}
+.rad-unit{font-size:11px;color:var(--fg3)}
+input[type=range]{-webkit-appearance:none;width:100%;height:3px;background:var(--ink4);border-radius:2px;margin:8px 0;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--gold);cursor:pointer}
+.rad-pre{display:flex;gap:3px;margin-top:3px}
+.rp{flex:1;background:var(--ink4);border:1px solid var(--line2);color:var(--fg3);font-size:9px;font-family:inherit;border-radius:4px;padding:3px;cursor:pointer;transition:all .15s;text-align:center}
+.rp.on{background:var(--gold);color:#000;border-color:var(--gold);font-weight:700}
+
+#mop-layers{top:12px;left:12px}
+.layer-btn{
+  display:flex;align-items:center;gap:7px;width:100%;
+  background:none;border:none;color:var(--fg2);font-family:inherit;font-size:11px;
+  padding:5px 0;cursor:pointer;transition:color .15s;border-bottom:1px solid var(--line)
+}
+.layer-btn:last-child{border-bottom:none}
+.layer-btn:hover,.layer-btn.on{color:var(--gold)}
+.layer-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.ltoggle{margin-left:auto;width:24px;height:12px;background:var(--ink4);border-radius:6px;position:relative;transition:background .2s}
+.layer-btn.on .ltoggle{background:var(--gold)}
+.ltoggle::after{content:'';position:absolute;top:2px;left:2px;width:8px;height:8px;border-radius:50%;background:#fff;transition:transform .2s}
+.layer-btn.on .ltoggle::after{transform:translateX(12px)}
+
+#mop-heat{bottom:16px;left:12px;padding:9px 11px}
+.heat-bar{height:6px;border-radius:3px;margin:5px 0;background:linear-gradient(90deg,#2e8fff,#00c896,#f5c842,#ff9500,#ff4d6d)}
+.heat-lbls{display:flex;justify-content:space-between;font-size:9px;color:var(--fg3)}
+
+/* Custom markers */
+.mp{position:relative;cursor:pointer}
+.mp-pin{
+  width:32px;height:32px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 4px 16px rgba(0,0,0,.6);transition:transform .2s
+}
+.mp-pin:hover{transform:rotate(-45deg) scale(1.2)}
+.mp-ico{transform:rotate(45deg);font-size:13px}
+.mp-tag{
+  position:absolute;top:-28px;left:50%;transform:translateX(-50%);
+  background:rgba(11,14,20,.96);border:1px solid rgba(255,255,255,.13);
+  border-radius:5px;padding:2px 6px;
+  font-family:'Playfair Display',serif;font-weight:700;font-size:9px;color:var(--gold);
+  white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.5)
+}
+
+/* ── DETAIL PANEL ── */
+#dp{
+  position:fixed;top:52px;right:0;bottom:0;width:460px;
+  background:var(--ink2);border-left:1px solid var(--line);
+  z-index:800;transform:translateX(100%);
+  transition:transform .35s cubic-bezier(.4,0,.2,1);
+  display:flex;flex-direction:column;overflow:hidden
+}
+#dp.open{transform:translateX(0)}
+#dp-close{
+  position:absolute;top:12px;right:12px;z-index:10;
+  width:30px;height:30px;border-radius:50%;background:var(--ink4);
+  border:1px solid var(--line2);color:var(--fg2);font-size:15px;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s
+}
+#dp-close:hover{background:var(--gold);color:#000}
+
+.dp-hero{
+  height:160px;background:var(--ink3);
+  display:flex;align-items:center;justify-content:center;font-size:56px;
+  flex-shrink:0;position:relative;overflow:hidden
+}
+.dp-hero::after{content:'';position:absolute;bottom:0;left:0;right:0;height:80px;background:linear-gradient(transparent,var(--ink2))}
+.dp-hero-foot{position:absolute;bottom:0;left:0;right:0;padding:10px 14px;z-index:2;display:flex;gap:5px}
+
+#dp-scroll{flex:1;overflow-y:auto;padding:14px}
+
+.dp-name{font-family:'Playfair Display',serif;font-weight:800;font-size:19px;margin-bottom:2px}
+.dp-loc{font-size:12px;color:var(--fg2);margin-bottom:12px}
+
+/* AI Score block */
+.ai-block{
+  background:linear-gradient(135deg,rgba(232,160,32,.08),rgba(255,149,0,.04));
+  border:1px solid rgba(232,160,32,.2);border-radius:12px;
+  padding:13px;margin-bottom:14px;display:flex;align-items:center;gap:14px
+}
+.ai-ring{position:relative;width:64px;height:64px;flex-shrink:0}
+.ai-ring svg{transform:rotate(-90deg)}
+.ai-ring-num{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-family:'Playfair Display',serif;font-weight:700;font-size:18px
+}
+.ai-ring-sub{font-size:8px;color:var(--fg3);text-transform:uppercase;letter-spacing:.5px;margin-top:-2px}
+.ai-criteria{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.ai-crit{font-size:10px}
+.ai-crit-name{color:var(--fg3);margin-bottom:2px}
+.ai-crit-bar{height:3px;border-radius:2px;background:var(--ink4);overflow:hidden}
+.ai-crit-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--gold),var(--amber))}
+.ai-crit-v{color:var(--gold);font-weight:600;font-size:10px}
+
+.dp-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:14px}
+.kpi{background:var(--ink3);border:1px solid var(--line);border-radius:10px;padding:9px;text-align:center}
+.kpi-v{font-family:'Playfair Display',serif;font-weight:700;font-size:14px;color:var(--gold)}
+.kpi-l{font-size:9px;color:var(--fg3);margin-top:1px;text-transform:uppercase;letter-spacing:.4px}
+
+.sec-t{
+  font-weight:700;font-size:11px;color:var(--fg);margin:14px 0 9px;
+  display:flex;align-items:center;gap:8px;text-transform:uppercase;letter-spacing:.5px
+}
+.sec-t::after{content:'';flex:1;height:1px;background:var(--line)}
+
+/* Tabs */
+.tabs{display:flex;gap:2px;background:var(--ink4);border-radius:8px;padding:3px;margin-bottom:11px}
+.tab{flex:1;padding:5px;font-family:inherit;font-size:10px;font-weight:600;background:none;border:none;color:var(--fg3);cursor:pointer;border-radius:5px;transition:all .15s;text-transform:uppercase;letter-spacing:.4px}
+.tab.on{background:var(--ink2);color:var(--fg)}
+
+.cbox{background:var(--ink3);border:1px solid var(--line);border-radius:10px;padding:11px;margin-bottom:10px}
+.cbox canvas{max-height:150px}
+
+/* ROI Simulator */
+.roi-inputs{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:10px}
+.ri-grp .ri-lbl{font-size:9px;color:var(--fg3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px;font-weight:600}
+.ri-inp{width:100%;background:var(--ink4);border:1px solid var(--line2);color:var(--fg);font-family:inherit;font-size:11px;border-radius:7px;padding:6px 9px;outline:none}
+.ri-inp:focus{border-color:var(--gold)}
+.roi-scenarios{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+.roi-sc{
+  background:var(--ink4);border:1px solid var(--line2);border-radius:9px;padding:9px;text-align:center;
+  cursor:pointer;transition:all .2s
+}
+.roi-sc.best{border-color:rgba(0,200,150,.4);background:rgba(0,200,150,.06)}
+.roi-sc-icon{font-size:18px;margin-bottom:4px}
+.roi-sc-name{font-size:9px;color:var(--fg3);text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px;font-weight:600}
+.roi-sc-v{font-family:'Playfair Display',serif;font-weight:700;font-size:14px}
+.roi-sc-sub{font-size:9px;color:var(--fg3);margin-top:1px}
+.pos{color:var(--emerald)}.neg{color:var(--ruby)}.neu{color:var(--amber)}
+
+/* Radar */
+.radar-wrap{display:flex;flex-direction:column;align-items:center}
+.radar-wrap canvas{max-width:200px;max-height:200px}
+.radar-legend{display:flex;gap:10px;margin-top:7px;flex-wrap:wrap;justify-content:center}
+.rl-item{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--fg2)}
+.rl-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+
+/* Reviews */
+.rv-summary{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.rv-big{font-family:'Playfair Display',serif;font-size:36px;font-weight:700;color:var(--gold)}
+.rv-breakdown{flex:1}
+.rv-row{display:flex;align-items:center;gap:6px;margin-bottom:2px}
+.rv-star{font-size:9px;color:var(--fg3);width:24px}
+.rv-bw{flex:1;background:var(--ink4);height:4px;border-radius:2px;overflow:hidden}
+.rv-bf{height:100%;background:var(--gold);border-radius:2px}
+.rv-n{font-size:9px;color:var(--fg3);width:20px;text-align:right}
+
+.rev{background:var(--ink3);border:1px solid var(--line);border-radius:10px;padding:11px;margin-bottom:7px}
+.rev-hd{display:flex;align-items:center;gap:7px;margin-bottom:6px}
+.rev-av{width:28px;height:28px;border-radius:50%;background:var(--ink4);display:flex;align-items:center;justify-content:center;font-size:12px}
+.rev-nm{font-size:11px;font-weight:600;color:var(--fg)}
+.rev-vf{font-size:9px;color:var(--emerald);margin-top:1px}
+.rev-st{margin-left:auto;color:var(--gold);font-size:10px}
+.rev-tx{font-size:11px;color:var(--fg2);line-height:1.65}
+.rev-tgs{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
+.rtg{font-size:9px;padding:2px 7px;border-radius:8px;background:var(--ink4);color:var(--fg3)}
+.rtg.p{background:rgba(0,200,150,.1);color:#00c896}
+.rtg.n{background:rgba(255,77,109,.1);color:#ff7090}
+
+/* Quy hoach overlay */
+.qh-item{
+  display:flex;align-items:center;gap:8px;
+  background:var(--ink3);border:1px solid var(--line);border-radius:8px;
+  padding:8px 10px;margin-bottom:5px;cursor:pointer;transition:all .15s
+}
+.qh-item:hover{border-color:var(--line2)}
+.qh-item.on{border-color:rgba(46,143,255,.4);background:rgba(46,143,255,.05)}
+.qh-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.qh-name{font-size:11px;flex:1;font-weight:500}
+.qh-yr{font-size:9px;color:var(--fg3)}
+.qh-toggle{width:26px;height:14px;background:var(--ink4);border-radius:7px;position:relative;transition:background .2s}
+.qh-item.on .qh-toggle{background:var(--sapphire)}
+.qh-toggle::after{content:'';position:absolute;top:2px;left:2px;width:10px;height:10px;border-radius:50%;background:#fff;transition:transform .2s}
+.qh-item.on .qh-toggle::after{transform:translateX(12px)}
+
+/* Compare panel */
+.cmp-row{display:grid;gap:7px;margin-bottom:10px}
+
+/* CTA */
+#dp-cta{padding:12px 14px;border-top:1px solid var(--line);background:var(--ink3);display:flex;gap:7px}
+.cta-p{flex:1;padding:9px;background:linear-gradient(135deg,var(--gold),var(--amber));color:#000;font-weight:700;font-size:12px;border:none;border-radius:9px;cursor:pointer;transition:opacity .2s}
+.cta-p:hover{opacity:.88}
+.cta-s{padding:9px 13px;background:var(--ink4);border:1px solid var(--line2);color:var(--fg);font-family:inherit;font-size:12px;font-weight:500;border-radius:9px;cursor:pointer;transition:all .15s}
+.cta-s:hover{border-color:var(--gold);color:var(--gold)}
+
+/* Toast */
+#toast{
+  position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(10px);
+  background:var(--ink4);border:1px solid var(--line2);color:var(--fg);
+  font-size:12px;padding:9px 18px;border-radius:20px;z-index:2000;
+  opacity:0;transition:all .3s;pointer-events:none;backdrop-filter:blur(12px)
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.ok{border-color:var(--emerald);color:var(--emerald)}
+#toast.info{border-color:var(--sapphire);color:#6ab4ff}
+
+/* ── ROLE TABS ── */
+.role-tabs{display:flex;gap:3px;background:rgba(255,255,255,.04);border:1px solid var(--line2);border-radius:24px;padding:3px}
+.role-tab{
+  background:none;border:none;color:var(--fg3);font-family:inherit;font-size:11px;font-weight:600;
+  border-radius:20px;padding:4px 12px;cursor:pointer;transition:all .18s;white-space:nowrap
+}
+.role-tab:hover{color:var(--fg);background:var(--smoke)}
+.role-tab.on{background:linear-gradient(135deg,var(--gold),var(--amber));color:#000}
+
+/* ── ROLE OVERLAY ── */
+#role-overlay{
+  position:fixed;top:52px;left:0;right:0;bottom:0;z-index:900;
+  background:var(--ink);overflow-y:auto;display:none
+}
+#role-overlay.show{display:block}
+
+.ro-page{display:none;height:100%}
+.ro-page.active{display:flex;flex-direction:column}
+
+/* Resident page */
+.ro-header{
+  padding:20px 24px 16px;border-bottom:1px solid var(--line);
+  display:flex;align-items:center;gap:14px
+}
+.ro-title{font-family:'Playfair Display',serif;font-size:20px;font-weight:800}
+.ro-sub{font-size:12px;color:var(--fg2);margin-top:2px}
+.ro-action{margin-left:auto}
+.btn-upload{
+  background:linear-gradient(135deg,var(--gold),var(--amber));color:#000;font-weight:700;
+  font-size:11px;border:none;border-radius:20px;padding:8px 16px;cursor:pointer;display:flex;align-items:center;gap:6px
+}
+.ro-body{flex:1;padding:16px 24px;overflow-y:auto}
+
+.res-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-top:4px}
+.res-card{
+  background:var(--ink2);border:1px solid var(--line);border-radius:14px;overflow:hidden;
+  cursor:pointer;transition:border-color .2s,transform .2s
+}
+.res-card:hover{border-color:rgba(232,160,32,.4);transform:translateY(-2px)}
+.res-card-img{height:130px;display:flex;align-items:center;justify-content:center;font-size:40px;background:var(--ink3)}
+.res-card-body{padding:12px}
+.res-card-tag{font-size:9px;font-weight:700;padding:2px 7px;border-radius:6px;text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px;display:inline-block}
+.tag-video{background:rgba(46,143,255,.15);color:#6ab4ff}
+.tag-photo{background:rgba(0,200,150,.15);color:#00c896}
+.tag-doc{background:rgba(232,160,32,.15);color:var(--gold)}
+.tag-tour{background:rgba(165,107,250,.15);color:#a56bfa}
+.res-card-name{font-weight:700;font-size:13px;margin-bottom:3px}
+.res-card-proj{font-size:10px;color:var(--fg3)}
+.res-card-foot{display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+.res-price{font-family:'Playfair Display',serif;color:var(--gold);font-size:14px;font-weight:700}
+.res-price-free{color:var(--emerald);font-size:11px;font-weight:600}
+.res-views{font-size:9px;color:var(--fg3);margin-left:auto}
+
+/* Filter row */
+.filter-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.filter-row .fb{font-size:10px}
+
+/* Developer page */
+.req-list{display:flex;flex-direction:column;gap:10px}
+.req-card{
+  background:var(--ink2);border:1px solid var(--line);border-radius:12px;padding:14px 16px;
+  display:flex;align-items:center;gap:14px
+}
+.req-card:hover{border-color:var(--line2)}
+.req-icon{width:48px;height:48px;border-radius:12px;background:var(--ink3);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;border:1px solid var(--line2)}
+.req-meta{flex:1}
+.req-name{font-weight:700;font-size:13px;margin-bottom:2px}
+.req-detail{font-size:11px;color:var(--fg2);margin-bottom:5px}
+.req-tags{display:flex;gap:5px;flex-wrap:wrap}
+.req-tag{font-size:9px;padding:2px 7px;border-radius:6px;font-weight:600}
+.req-tag-proj{background:rgba(46,143,255,.12);color:#6ab4ff}
+.req-tag-cnt{background:rgba(232,160,32,.12);color:var(--gold)}
+.req-actions{display:flex;flex-direction:column;gap:6px;flex-shrink:0}
+.btn-confirm{background:rgba(0,200,150,.15);color:var(--emerald);border:1px solid rgba(0,200,150,.3);font-family:inherit;font-size:10px;font-weight:700;border-radius:8px;padding:6px 14px;cursor:pointer;transition:all .15s;white-space:nowrap}
+.btn-confirm:hover{background:rgba(0,200,150,.25)}
+.btn-reject{background:rgba(255,77,109,.1);color:#ff7090;border:1px solid rgba(255,77,109,.25);font-family:inherit;font-size:10px;font-weight:600;border-radius:8px;padding:6px 14px;cursor:pointer;transition:all .15s;white-space:nowrap}
+.btn-reject:hover{background:rgba(255,77,109,.2)}
+.req-status-badge{font-size:9px;font-weight:700;padding:3px 9px;border-radius:8px;white-space:nowrap}
+.status-pending{background:rgba(255,149,0,.12);color:var(--amber)}
+.status-confirmed{background:rgba(0,200,150,.12);color:var(--emerald)}
+
+/* Sale page */
+.sale-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
+@media(max-width:900px){.sale-grid{grid-template-columns:1fr}}
+.sale-section{background:var(--ink2);border:1px solid var(--line);border-radius:14px;padding:16px}
+.sale-sec-title{font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--fg);margin-bottom:12px;display:flex;align-items:center;gap:7px}
+.sale-sec-title::after{content:'';flex:1;height:1px;background:var(--line)}
+
+.gift-item{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.gift-item:last-child{border-bottom:none}
+.gift-icon{font-size:20px;width:36px;text-align:center}
+.gift-meta{flex:1}
+.gift-name{font-size:12px;font-weight:600}
+.gift-desc{font-size:10px;color:var(--fg3);margin-top:1px}
+.gift-val{font-family:'Playfair Display',serif;color:var(--gold);font-size:13px;font-weight:700}
+
+.price-proj-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.price-proj-row:last-child{border-bottom:none}
+.price-proj-icon{font-size:18px;width:32px;text-align:center}
+.price-proj-name{flex:1;font-size:11px;font-weight:600}
+.price-proj-price{font-family:'Playfair Display',serif;color:var(--gold);font-size:13px;font-weight:700}
+.price-proj-badge{font-size:8px;padding:2px 6px;border-radius:5px;background:rgba(0,200,150,.12);color:var(--emerald);font-weight:700;margin-left:6px}
+
+/* AI Interview */
+.ai-interview{
+  background:var(--ink2);border:1px solid var(--line);border-radius:14px;overflow:hidden;
+  max-width:680px;margin:0 auto
+}
+.ai-iv-header{
+  background:linear-gradient(135deg,rgba(46,143,255,.12),rgba(165,107,250,.08));
+  border-bottom:1px solid var(--line);padding:16px;display:flex;align-items:center;gap:12px
+}
+.ai-iv-avatar{
+  width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--sapphire),#a56bfa);
+  display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0
+}
+.ai-iv-name{font-weight:700;font-size:13px}
+.ai-iv-desc{font-size:10px;color:var(--fg2);margin-top:1px}
+.ai-iv-status{margin-left:auto;display:flex;align-items:center;gap:5px;font-size:10px;color:var(--emerald)}
+.ai-iv-dot{width:7px;height:7px;border-radius:50%;background:var(--emerald);animation:pulse 2s infinite}
+
+.ai-iv-chat{height:280px;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.ai-msg{max-width:80%;padding:10px 13px;border-radius:14px;font-size:12px;line-height:1.65}
+.ai-msg.from-ai{background:var(--ink3);border:1px solid var(--line);align-self:flex-start;border-bottom-left-radius:4px}
+.ai-msg.from-user{background:linear-gradient(135deg,rgba(46,143,255,.2),rgba(46,143,255,.1));border:1px solid rgba(46,143,255,.25);align-self:flex-end;border-bottom-right-radius:4px}
+.ai-msg-label{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+.ai-msg.from-ai .ai-msg-label{color:var(--sapphire)}
+.ai-msg.from-user .ai-msg-label{color:var(--fg3)}
+
+.ai-iv-input-row{padding:12px;border-top:1px solid var(--line);display:flex;gap:8px}
+.ai-iv-inp{
+  flex:1;background:var(--ink3);border:1px solid var(--line2);color:var(--fg);
+  font-family:inherit;font-size:12px;border-radius:10px;padding:9px 12px;outline:none;resize:none;height:38px
+}
+.ai-iv-inp:focus{border-color:var(--sapphire)}
+.btn-send{
+  background:linear-gradient(135deg,var(--sapphire),#a56bfa);color:#fff;border:none;
+  border-radius:10px;padding:0 16px;cursor:pointer;font-size:16px;flex-shrink:0;transition:opacity .2s
+}
+.btn-send:hover{opacity:.85}
+.ai-iv-footer{padding:10px 14px;background:rgba(46,143,255,.04);display:flex;align-items:center;gap:8px;font-size:10px;color:var(--fg3)}
+
+/* ── VIDEO CONTENT HUB ── */
+.vid-stat-box{background:var(--ink2);border:1px solid var(--line);border-radius:10px;padding:10px 16px;flex:1;text-align:center}
+.vid-stat-v{font-family:'Playfair Display',serif;font-size:18px;font-weight:700;color:var(--emerald)}
+.vid-stat-l{font-size:9px;color:var(--fg3);text-transform:uppercase;letter-spacing:.5px;margin-top:2px}
+
+.vid-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.vid-card{background:var(--ink2);border:1px solid var(--line);border-radius:14px;overflow:hidden;cursor:pointer;transition:border-color .2s,transform .15s}
+.vid-card:hover{border-color:rgba(232,160,32,.4);transform:translateY(-2px)}
+.vid-thumb{height:158px;background:var(--ink3);position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.vid-thumb-emoji{font-size:48px;opacity:.6}
+.vid-play-btn{position:absolute;width:48px;height:48px;border-radius:50%;background:rgba(232,160,32,.9);display:flex;align-items:center;justify-content:center;font-size:18px;transition:transform .15s;box-shadow:0 4px 20px rgba(0,0,0,.5)}
+.vid-card:hover .vid-play-btn{transform:scale(1.12)}
+.vid-duration{position:absolute;bottom:8px;right:8px;background:rgba(0,0,0,.75);color:#fff;font-size:9px;font-weight:700;padding:2px 7px;border-radius:5px}
+.vid-verified{position:absolute;top:8px;left:8px;background:rgba(0,200,150,.85);color:#fff;font-size:9px;font-weight:700;padding:2px 8px;border-radius:5px}
+.vid-sponsored{position:absolute;top:8px;right:8px;background:rgba(232,160,32,.9);color:#000;font-size:9px;font-weight:700;padding:2px 8px;border-radius:5px}
+.vid-body{padding:12px}
+.vid-title{font-weight:700;font-size:12px;margin-bottom:4px;line-height:1.4}
+.vid-meta{font-size:10px;color:var(--fg3);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.vid-resident{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.vid-res-av{font-size:14px;width:26px;height:26px;border-radius:50%;background:var(--ink3);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.vid-res-name{font-size:10px;font-weight:600}
+.vid-res-loc{font-size:9px;color:var(--fg3)}
+.vid-foot{display:flex;align-items:center;gap:8px;padding-top:8px;border-top:1px solid var(--line)}
+.vid-views{font-size:10px;color:var(--fg3);display:flex;align-items:center;gap:3px}
+.vid-notif{font-size:9px;padding:2px 8px;border-radius:6px;background:rgba(46,143,255,.1);color:#6ab4ff;font-weight:600}
+.vid-sale-tag{font-size:9px;color:var(--fg3);margin-left:auto}
+
+/* Video timer overlay */
+.vid-timer-overlay{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;flex-direction:column;gap:16px}
+.vid-timer-overlay.show{display:flex}
+.vid-player-box{background:var(--ink2);border:1px solid var(--line2);border-radius:18px;padding:20px;width:560px;max-width:95vw}
+.vid-player-screen{height:220px;background:var(--ink3);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:64px;margin-bottom:14px;position:relative;overflow:hidden}
+.vid-timer-bar-wrap{height:4px;background:var(--ink4);border-radius:2px;overflow:hidden;margin-bottom:8px}
+.vid-timer-bar{height:100%;background:linear-gradient(90deg,var(--emerald),var(--gold));border-radius:2px;width:0%;transition:width .1s linear}
+.vid-timer-label{font-size:11px;color:var(--fg3);text-align:center;margin-bottom:14px}
+.vid-notif-flash{background:rgba(0,200,150,.12);border:1px solid rgba(0,200,150,.3);border-radius:10px;padding:10px 14px;font-size:11px;color:var(--emerald);display:none;align-items:center;gap:8px;margin-bottom:12px}
+.vid-notif-flash.show{display:flex}
+
+/* Sale video list */
+.sale-vid-row{background:var(--ink3);border:1px solid var(--line);border-radius:10px;padding:11px 14px;margin-bottom:8px;display:flex;align-items:center;gap:12px}
+.sale-vid-thumb{font-size:22px;width:44px;height:44px;border-radius:9px;background:var(--ink4);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.sale-vid-meta{flex:1}
+.sale-vid-title{font-size:12px;font-weight:700;margin-bottom:2px}
+.sale-vid-proj{font-size:10px;color:var(--fg3)}
+.sale-vid-stats{display:flex;gap:10px;margin-top:5px}
+.sale-vid-stat{font-size:10px}
+.sale-vid-stat span{color:var(--gold);font-weight:700}
+.sale-vid-pulse{width:8px;height:8px;border-radius:50%;background:var(--emerald);animation:pulse 1.5s infinite;flex-shrink:0}
+
+/* ── GROUP BUY BUTTON ── */
+.btn-groupbuy{
+  background:linear-gradient(135deg,var(--ruby),#ff8c00);
+  color:#fff;font-weight:800;font-size:11px;border:none;border-radius:20px;
+  padding:7px 15px;cursor:pointer;transition:all .2s;white-space:nowrap;
+  animation:gbpulse 2s infinite;
+}
+@keyframes gbpulse{0%,100%{box-shadow:0 0 0 0 rgba(255,77,109,.4)}50%{box-shadow:0 0 0 8px rgba(255,77,109,0)}}
+.btn-groupbuy:hover{opacity:.88;transform:scale(1.04)}
+
+/* ── GROUP BUY HERO ── */
+#gb-hero{
+  position:relative;min-height:220px;display:flex;align-items:center;justify-content:center;
+  overflow:hidden;padding:32px 24px;
+}
+#gb-hero-bg{
+  position:absolute;inset:0;
+  background:linear-gradient(135deg,#1a0a0a 0%,#2d0a14 30%,#1a1200 60%,#0b0e14 100%);
+}
+#gb-hero-bg::after{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse at 30% 50%,rgba(255,77,109,.18) 0%,transparent 60%),
+             radial-gradient(ellipse at 70% 50%,rgba(255,149,0,.14) 0%,transparent 60%);
+}
+#gb-hero-content{position:relative;z-index:2;text-align:center;max-width:680px}
+#gb-hero-tag{
+  display:inline-block;background:linear-gradient(135deg,var(--ruby),var(--amber));
+  color:#fff;font-size:10px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;
+  padding:4px 14px;border-radius:20px;margin-bottom:14px;
+}
+#gb-hero-title{
+  font-family:'Playfair Display',serif;font-size:32px;font-weight:800;
+  background:linear-gradient(120deg,#fff,var(--gold),var(--ruby));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  margin-bottom:10px;line-height:1.2;
+}
+#gb-hero-sub{font-size:13px;color:var(--fg2);line-height:1.7;margin-bottom:16px}
+#gb-live-counter{
+  display:inline-flex;align-items:center;gap:8px;
+  background:rgba(255,77,109,.1);border:1px solid rgba(255,77,109,.3);
+  border-radius:20px;padding:6px 16px;font-size:11px;font-weight:600;color:var(--ruby)
+}
+.gb-live-dot{width:8px;height:8px;border-radius:50%;background:var(--ruby);animation:pulse 1.2s infinite;flex-shrink:0}
+#gb-close-btn{position:absolute;top:14px;right:14px;z-index:10;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);color:var(--fg2);font-family:inherit;font-size:11px;border-radius:20px;padding:5px 12px;cursor:pointer;transition:all .15s}
+#gb-close-btn:hover{background:rgba(255,255,255,.15);color:#fff}
+
+/* Stats strip */
+#gb-stats-strip{
+  display:flex;align-items:center;justify-content:center;gap:0;
+  background:var(--ink2);border-bottom:1px solid var(--line);border-top:1px solid var(--line);
+  padding:12px 24px;
+}
+.gb-strip-stat{text-align:center;padding:0 28px}
+.gb-strip-v{font-family:'Playfair Display',serif;font-size:22px;font-weight:800;color:var(--fg)}
+.gb-strip-l{font-size:9px;color:var(--fg3);text-transform:uppercase;letter-spacing:.6px;margin-top:2px}
+.gb-strip-sep{width:1px;height:32px;background:var(--line2)}
+
+/* Main area */
+#gb-main{max-width:1100px;margin:0 auto;padding:20px 24px}
+#gb-filter-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.gb-ftag{background:var(--ink3);border:1px solid var(--line2);color:var(--fg3);font-family:inherit;font-size:10px;font-weight:600;border-radius:20px;padding:4px 12px;cursor:pointer;transition:all .15s;white-space:nowrap}
+.gb-ftag.on{background:linear-gradient(135deg,var(--ruby),var(--amber));color:#fff;border-color:transparent}
+
+/* Cards grid — 2 featured cards side by side */
+#gb-cards{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
+@media(max-width:720px){#gb-cards{grid-template-columns:1fr}}
+
+.gb-card-featured{border-width:2px!important}
+
+.gb-top-pick-banner{
+  background:linear-gradient(135deg,rgba(255,77,109,.9),rgba(255,149,0,.9));
+  color:#fff;font-size:9px;font-weight:800;letter-spacing:1.2px;
+  text-align:center;padding:6px;text-transform:uppercase;
+}
+
+/* filter row for 2-pick layout */
+#gb-filter-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px;padding:12px 14px;background:var(--ink2);border:1px solid var(--line);border-radius:12px}
+
+/* Refresh countdown */
+#gb-refresh-countdown{font-family:'Playfair Display',serif;font-weight:700}
+
+/* Pulse animation for hot markers */
+  background:var(--ink2);border:1px solid var(--line);border-radius:16px;
+  overflow:hidden;cursor:pointer;transition:transform .2s,border-color .2s;
+  position:relative;
+}
+.gb-card:hover{transform:translateY(-3px);border-color:rgba(255,77,109,.4)}
+.gb-card-hot{border-color:rgba(255,77,109,.35)!important}
+.gb-card-hot::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--ruby),var(--amber))}
+
+.gb-card-top{padding:14px 14px 10px;display:flex;gap:11px;align-items:flex-start}
+.gb-card-emoji{font-size:30px;width:56px;height:56px;border-radius:12px;background:var(--ink3);display:flex;align-items:center;justify-content:center;flex-shrink:0;border:1px solid var(--line2)}
+.gb-card-badges{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:5px}
+.gb-badge{font-size:8px;font-weight:800;padding:2px 7px;border-radius:6px;text-transform:uppercase;letter-spacing:.4px}
+.gb-badge-hot{background:rgba(255,77,109,.15);color:#ff7090;border:1px solid rgba(255,77,109,.3)}
+.gb-badge-new{background:rgba(0,200,150,.12);color:var(--emerald);border:1px solid rgba(0,200,150,.25)}
+.gb-badge-closing{background:rgba(255,149,0,.15);color:var(--amber);border:1px solid rgba(255,149,0,.3);animation:badgepulse 1.5s infinite}
+@keyframes badgepulse{0%,100%{opacity:1}50%{opacity:.6}}
+.gb-card-name{font-weight:800;font-size:13px;margin-bottom:2px;color:var(--fg)}
+.gb-card-loc{font-size:10px;color:var(--fg3)}
+
+/* Price display */
+.gb-price-block{padding:0 14px 12px;border-bottom:1px solid var(--line)}
+.gb-price-row{display:flex;align-items:baseline;gap:10px;margin-bottom:4px}
+.gb-price-original{font-size:12px;color:var(--fg3);text-decoration:line-through}
+.gb-price-current{font-family:'Playfair Display',serif;font-size:22px;font-weight:800;color:var(--ruby)}
+.gb-price-unit{font-size:11px;color:var(--fg3)}
+.gb-discount-tag{background:linear-gradient(135deg,var(--ruby),var(--amber));color:#fff;font-size:11px;font-weight:800;padding:3px 10px;border-radius:8px;margin-left:auto}
+
+/* Members & progress */
+.gb-members-block{padding:12px 14px}
+.gb-members-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.gb-avatars{display:flex}
+.gb-av{font-size:12px;width:24px;height:24px;border-radius:50%;background:var(--ink3);border:2px solid var(--ink2);display:flex;align-items:center;justify-content:center;margin-left:-6px}
+.gb-av:first-child{margin-left:0}
+.gb-member-count{font-size:12px;font-weight:700;color:var(--fg);margin-left:4px}
+.gb-member-sub{font-size:10px;color:var(--fg3)}
+.gb-next-milestone{margin-left:auto;font-size:10px;color:var(--amber);font-weight:600}
+
+.gb-prog-wrap{margin-bottom:8px}
+.gb-prog-label{display:flex;justify-content:space-between;font-size:9px;color:var(--fg3);margin-bottom:4px}
+.gb-prog-track{height:8px;background:var(--ink4);border-radius:4px;overflow:visible;position:relative}
+.gb-prog-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--ruby),var(--amber));position:relative;transition:width .6s cubic-bezier(.4,0,.2,1)}
+.gb-prog-fill::after{content:'🔥';position:absolute;right:-10px;top:-6px;font-size:14px}
+
+/* Milestone ticks */
+.gb-milestones{display:flex;justify-content:space-between;font-size:8px;color:var(--fg3);margin-bottom:10px;position:relative}
+.gb-milestone{text-align:center;flex:1}
+.gb-milestone-tick{width:1px;height:4px;background:var(--fg3);margin:0 auto 2px}
+.gb-milestone.reached .gb-milestone-tick{background:var(--emerald)}
+.gb-milestone.reached{color:var(--emerald);font-weight:700}
+
+.gb-card-foot{display:flex;gap:8px;align-items:center}
+.gb-countdown{font-size:10px;color:var(--amber);display:flex;align-items:center;gap:4px;font-weight:600}
+.gb-btn-join{flex:1;background:linear-gradient(135deg,var(--ruby),var(--amber));color:#fff;font-weight:800;font-size:12px;border:none;border-radius:10px;padding:9px;cursor:pointer;transition:all .2s}
+.gb-btn-join:hover{opacity:.9;transform:scale(1.02)}
+.gb-btn-join.joined{background:rgba(0,200,150,.15);color:var(--emerald);border:1px solid rgba(0,200,150,.3)}
+.gb-sale-badge{font-size:9px;color:var(--fg3);display:flex;align-items:center;gap:4px}
+
+/* Join modal */
+#gb-join-box{
+  background:var(--ink2);border:1px solid var(--line2);border-radius:20px;
+  padding:20px;width:520px;max-width:96vw;max-height:90vh;overflow-y:auto;
+}
+#gb-join-header{display:flex;align-items:center;gap:12px;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+#gb-join-emoji{font-size:32px;width:54px;height:54px;border-radius:12px;background:var(--ink3);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+
+.gb-ladder-row{
+  display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;
+  background:var(--ink3);border:1px solid var(--line);margin-bottom:6px;transition:all .2s;
+}
+.gb-ladder-row.active{background:rgba(255,77,109,.08);border-color:rgba(255,77,109,.35)}
+.gb-ladder-row.unlocked{background:rgba(0,200,150,.06);border-color:rgba(0,200,150,.25)}
+.gb-ladder-milestone{font-size:11px;font-weight:700;color:var(--fg3);width:80px;flex-shrink:0}
+.gb-ladder-milestone.active{color:var(--ruby)}
+.gb-ladder-milestone.unlocked{color:var(--emerald)}
+.gb-ladder-price{font-family:'Playfair Display',serif;font-size:15px;font-weight:800;flex:1}
+.gb-ladder-disc{font-size:10px;font-weight:700;padding:2px 8px;border-radius:6px;margin-left:auto}
+.gb-ladder-disc.active{background:rgba(255,77,109,.15);color:var(--ruby)}
+.gb-ladder-disc.unlocked{background:rgba(0,200,150,.12);color:var(--emerald)}
+.gb-ladder-disc.locked{background:var(--ink4);color:var(--fg3)}
+.gb-ladder-lock{font-size:12px;margin-left:4px}
+
+#gb-join-status-box{background:var(--ink3);border:1px solid var(--line);border-radius:12px;padding:12px;margin:12px 0}
+#gb-fomo-bar{
+  background:linear-gradient(135deg,rgba(255,77,109,.12),rgba(255,149,0,.08));
+  border:1px solid rgba(255,77,109,.25);border-radius:10px;
+  padding:10px 13px;font-size:11px;color:var(--ruby);font-weight:600;
+  display:flex;align-items:center;gap:8px;animation:fomoflash 3s infinite;
+}
+@keyframes fomoflash{0%,100%{border-color:rgba(255,77,109,.25)}50%{border-color:rgba(255,77,109,.6)}}
+
+/* Pulse animation for hot markers */
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(232,160,32,.4)}50%{box-shadow:0 0 0 8px rgba(232,160,32,0)}}
+.pulse{animation:pulse 2s infinite}
+
+.pc{transition:border-color .2s, background .2s}
+
+/* Trend chart tooltip */
+.trend-up{color:var(--emerald)}.trend-dn{color:var(--ruby)}
+
+/* ── MAP TOOLTIP ── */
+#map-tooltip {
+  position: fixed;
+  z-index: 2000;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(6px) scale(0.97);
+  transition: opacity .18s ease, transform .18s ease;
+}
+#map-tooltip.visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+.mtt {
+  background: rgba(13,17,24,0.97);
+  border: 1px solid rgba(255,255,255,0.13);
+  border-radius: 13px;
+  padding: 12px 14px;
+  width: 220px;
+  box-shadow: 0 12px 40px rgba(0,0,0,.7), 0 0 0 1px rgba(232,160,32,.08);
+  backdrop-filter: blur(20px);
+}
+.mtt-top {
+  display: flex; align-items: center; gap: 9px; margin-bottom: 10px;
+}
+.mtt-icon {
+  width: 38px; height: 38px; border-radius: 9px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; flex-shrink: 0;
+}
+.mtt-name {
+  font-family: 'Playfair Display', serif;
+  font-weight: 700; font-size: 12px; color: var(--fg);
+  line-height: 1.3;
+}
+.mtt-loc { font-size: 10px; color: var(--fg3); margin-top: 2px; }
+.mtt-divider { height: 1px; background: var(--line); margin-bottom: 9px; }
+.mtt-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 9px; }
+.mtt-stat { }
+.mtt-stat-v { font-size: 13px; font-weight: 700; }
+.mtt-stat-l { font-size: 9px; color: var(--fg3); margin-top: 1px; text-transform: uppercase; letter-spacing: .4px; }
+.mtt-score-row {
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--ink3); border-radius: 7px; padding: 6px 9px;
+}
+.mtt-score-bar { flex: 1; height: 3px; background: var(--ink4); border-radius: 2px; margin: 0 8px; overflow: hidden; }
+.mtt-score-fill { height: 100%; border-radius: 2px; }
+.mtt-score-v { font-family: 'Playfair Display', serif; font-weight: 700; font-size: 12px; }
+.mtt-hint { font-size: 9px; color: var(--fg3); text-align: center; margin-top: 8px; }
+/* Arrow pointer */
+.mtt::before {
+  content: '';
+  position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%);
+  width: 12px; height: 12px;
+  background: rgba(13,17,24,0.97);
+  border-right: 1px solid rgba(255,255,255,0.13);
+  border-bottom: 1px solid rgba(255,255,255,0.13);
+  clip-path: polygon(0 0, 100% 100%, 0 100%);
+  transform: translateX(-50%) rotate(45deg);
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div id="hdr">
+  <div class="logo">PropMap<span class="logo-sub">Vietnam</span></div>
+
+  <!-- ROLE TABS -->
+  <div class="role-tabs">
+    <button class="role-tab on" onclick="switchRole('buyer',this)">🏠 Người mua</button>
+    <button class="role-tab" onclick="switchRole('resident',this)">🏘 Cư dân</button>
+    <button class="role-tab" onclick="switchRole('developer',this)">🏗 Chủ đầu tư</button>
+    <button class="role-tab" onclick="switchRole('sale',this)">🤝 Sale</button>
+  </div>
+
+  <div id="searchbox" class="buyer-only">
+    <span style="color:var(--fg3);font-size:13px">🔍</span>
+    <input type="text" id="search-inp" placeholder="Tìm dự án, quận, thành phố..." oninput="filterProjects()">
+  </div>
+  <div class="hdr-chips buyer-only">
+    <button class="chip on" onclick="setCity('all',this)">Tất cả</button>
+    <button class="chip" onclick="setCity('hn',this)">Hà Nội</button>
+    <button class="chip" onclick="setCity('hcm',this)">TP.HCM</button>
+    <button class="chip" onclick="setCity('dn',this)">Đà Nẵng</button>
+  </div>
+  <div class="hdr-right">
+    <div class="hdr-stat buyer-only"><div class="hdr-stat-v">247</div><div class="hdr-stat-l">Dự án</div></div>
+    <div class="hdr-stat buyer-only"><div class="hdr-stat-v">↑8.2%</div><div class="hdr-stat-l">Tăng giá TB</div></div>
+    <button class="btn-cta buyer-only" onclick="showToast('Đăng nhập để lưu tìm kiếm!','info')">🔔 Theo dõi</button>
+    <button class="btn-groupbuy buyer-only" onclick="openGroupBuy()">🔥 Mua Chung</button>
+    <div id="role-badge" style="display:none;background:rgba(232,160,32,.12);border:1px solid rgba(232,160,32,.3);border-radius:20px;padding:4px 12px;font-size:11px;color:var(--gold);font-weight:600"></div>
+  </div>
+</div>
+
+<div id="app">
+<!-- SIDEBAR -->
+<div id="sb">
+  <div id="fp">
+    <div class="fl">Loại hình</div>
+    <div class="fr">
+      <button class="fb on" data-type="all" onclick="setFilter('type','all',this)">Tất cả</button>
+      <button class="fb" data-type="cc" onclick="setFilter('type','cc',this)">Chung cư</button>
+      <button class="fb" data-type="biet-thu" onclick="setFilter('type','biet-thu',this)">Biệt thự</button>
+      <button class="fb" data-type="lien-ke" onclick="setFilter('type','lien-ke',this)">Liền kề</button>
+      <button class="fb" data-type="shophouse" onclick="setFilter('type','shophouse',this)">Shophouse</button>
+    </div>
+    <div class="fl">Mức giá</div>
+    <div class="fr">
+      <button class="fb on" data-price="all" onclick="setFilter('price','all',this)">Tất cả</button>
+      <button class="fb" data-price="under2" onclick="setFilter('price','under2',this)">&lt;2 tỷ</button>
+      <button class="fb" data-price="2-5" onclick="setFilter('price','2-5',this)">2–5 tỷ</button>
+      <button class="fb" data-price="5-10" onclick="setFilter('price','5-10',this)">5–10 tỷ</button>
+      <button class="fb" data-price="over10" onclick="setFilter('price','over10',this)">&gt;10 tỷ</button>
+    </div>
+    <div class="fl" style="margin-top:4px">AI Score & Tiến độ</div>
+    <div class="frow">
+      <select class="fsel" onchange="setFilterVal('score',this.value)">
+        <option value="all">Mọi AI Score</option>
+        <option value="80">Score ≥ 80 (Tốt)</option>
+        <option value="70">Score ≥ 70</option>
+        <option value="60">Score ≥ 60</option>
+      </select>
+      <select class="fsel" onchange="setFilterVal('progress',this.value)">
+        <option value="all">Mọi tiến độ</option>
+        <option value="done">Đã bàn giao</option>
+        <option value="building">Đang xây</option>
+        <option value="soon">Sắp mở bán</option>
+      </select>
+    </div>
+  </div>
+  <div id="sbar">
+    <div class="rcnt" id="rcount"><strong>0</strong> dự án</div>
+    <select class="ssort" onchange="sortProjects(this.value)">
+      <option value="score">AI Score cao nhất</option>
+      <option value="price_asc">Giá thấp nhất</option>
+      <option value="price_desc">Giá cao nhất</option>
+      <option value="roi">ROI cao nhất</option>
+      <option value="newest">Mới nhất</option>
+    </select>
+  </div>
+  <div id="plist"></div>
+</div>
+
+<!-- MAP -->
+<div id="mc">
+  <div id="map"></div>
+
+  <!-- Layer controls -->
+  <div class="mop" id="mop-layers">
+    <div class="mop-title">🗺 Lớp bản đồ</div>
+    <button class="layer-btn on" onclick="toggleLayer('metro',this)">
+      <div class="layer-dot" style="background:#6ab4ff"></div> Metro / BRT
+      <div class="ltoggle"></div>
+    </button>
+    <button class="layer-btn on" onclick="toggleLayer('hospital',this)">
+      <div class="layer-dot" style="background:#ff7090"></div> Bệnh viện
+      <div class="ltoggle"></div>
+    </button>
+    <button class="layer-btn on" onclick="toggleLayer('school',this)">
+      <div class="layer-dot" style="background:#00c896"></div> Trường học
+      <div class="ltoggle"></div>
+    </button>
+    <button class="layer-btn" onclick="toggleLayer('mall',this)">
+      <div class="layer-dot" style="background:#f5c842"></div> Trung tâm TM
+      <div class="ltoggle"></div>
+    </button>
+    <button class="layer-btn" onclick="toggleLayer('quyhoach',this)">
+      <div class="layer-dot" style="background:#a78bfa"></div> Quy hoạch 2030
+      <div class="ltoggle"></div>
+    </button>
+  </div>
+
+  <!-- Radius -->
+  <div class="mop" id="mop-radius">
+    <div class="mop-title">📍 Bán kính tìm kiếm</div>
+    <div><span class="rad-val" id="rad-disp">5</span><span class="rad-unit"> km</span></div>
+    <input type="range" min="1" max="20" value="5" id="rad-slider" oninput="updateRadius(this.value)">
+    <div class="rad-pre">
+      <button class="rp" onclick="setRadius(1)">1km</button>
+      <button class="rp" onclick="setRadius(3)">3km</button>
+      <button class="rp on" onclick="setRadius(5)">5km</button>
+      <button class="rp" onclick="setRadius(10)">10km</button>
+    </div>
+    <button id="btn-clear-radius" onclick="clearRadiusMode()" style="display:none;margin-top:8px;width:100%;background:var(--ruby);color:#fff;border:none;border-radius:6px;padding:5px 8px;font-family:inherit;font-size:10px;font-weight:700;cursor:pointer;">✕ Thoát bán kính</button>
+  </div>
+
+  <!-- Heat legend -->
+  <div class="mop" id="mop-heat">
+    <div class="mop-title">🌡 Giá/m² khu vực</div>
+    <div class="heat-bar"></div>
+    <div class="heat-lbls"><span>&lt;30tr</span><span>50tr</span><span>80tr</span><span>120tr</span><span>&gt;150tr</span></div>
+  </div>
+</div>
+</div>
+
+<!-- DETAIL PANEL -->
+<div id="dp">
+  <button id="dp-close" onclick="closeDetail()">✕</button>
+  <div class="dp-hero" id="dp-hero">🏢<div class="dp-hero-foot" id="dp-badges"></div></div>
+  <div id="dp-scroll">
+    <div class="dp-name" id="dp-name"></div>
+    <div class="dp-loc" id="dp-loc"></div>
+
+    <!-- AI Score -->
+    <div class="ai-block" id="ai-block"></div>
+
+    <!-- KPIs -->
+    <div class="dp-kpis" id="dp-kpis"></div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab on" onclick="showTab('price',this)">📈 Giá</button>
+      <button class="tab" onclick="showTab('roi',this)">💰 ROI</button>
+      <button class="tab" onclick="showTab('compare',this)">⚖️ So sánh</button>
+      <button class="tab" onclick="showTab('reviews',this)">💬 Review</button>
+      <button class="tab" onclick="showTab('planning',this)">🏗 Quy hoạch</button>
+    </div>
+
+    <div id="tab-price">
+      <div class="cbox">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+          <div style="font-size:10px;color:var(--fg3);text-transform:uppercase;letter-spacing:.5px;font-weight:600">Biến động giá 24 tháng</div>
+          <div class="trend-up" id="price-trend"></div>
+        </div>
+        <canvas id="price-chart"></canvas>
+      </div>
+      <div class="cbox">
+        <div style="font-size:10px;color:var(--fg3);text-transform:uppercase;letter-spacing:.5px;font-weight:600;margin-bottom:6px">Tỷ lệ bán căn hộ</div>
+        <canvas id="sold-chart"></canvas>
+      </div>
+    </div>
+
+    <div id="tab-roi" style="display:none">
+      <div class="cbox">
+        <div style="font-size:10px;color:var(--fg3);text-transform:uppercase;letter-spacing:.5px;font-weight:600;margin-bottom:8px">💡 ROI Simulator</div>
+        <div class="roi-inputs">
+          <div class="ri-grp"><div class="ri-lbl">Vốn tự có (tỷ)</div><input class="ri-inp" type="number" id="roi-own" value="2" oninput="calcROI()"></div>
+          <div class="ri-grp"><div class="ri-lbl">Lãi suất vay (%/năm)</div><input class="ri-inp" type="number" id="roi-rate" value="8.5" step="0.1" oninput="calcROI()"></div>
+          <div class="ri-grp"><div class="ri-lbl">Thời gian nắm giữ (năm)</div><input class="ri-inp" type="number" id="roi-years" value="5" oninput="calcROI()"></div>
+          <div class="ri-grp"><div class="ri-lbl">Giá thuê dự kiến (tr/tháng)</div><input class="ri-inp" type="number" id="roi-rent" value="15" oninput="calcROI()"></div>
+        </div>
+        <div style="font-size:10px;color:var(--fg3);text-transform:uppercase;letter-spacing:.5px;font-weight:600;margin-bottom:6px">3 kịch bản đầu tư</div>
+        <div class="roi-scenarios" id="roi-scenarios"></div>
+        <canvas id="roi-chart" style="max-height:130px"></canvas>
+      </div>
+    </div>
+
+    <div id="tab-compare" style="display:none">
+      <div class="cbox">
+        <div style="font-size:10px;color:var(--fg3);text-transform:uppercase;letter-spacing:.5px;font-weight:600;margin-bottom:6px">⚖️ So sánh Radar — chọn thêm dự án</div>
+        <div class="radar-wrap">
+          <canvas id="radar-chart" style="max-width:220px;max-height:220px"></canvas>
+          <div class="radar-legend" id="radar-legend"></div>
+        </div>
+      </div>
+      <div style="font-size:10px;color:var(--fg3);margin-bottom:6px">Thêm vào so sánh:</div>
+      <div id="compare-picks"></div>
+    </div>
+
+    <div id="tab-reviews" style="display:none">
+      <div class="rv-summary" id="rv-summary"></div>
+      <div id="reviews-list"></div>
+    </div>
+
+    <div id="tab-planning" style="display:none">
+      <div class="cbox">
+        <div style="font-size:10px;color:var(--fg3);text-transform:uppercase;letter-spacing:.5px;font-weight:600;margin-bottom:8px">🏗 Hạ tầng & Quy hoạch lân cận</div>
+        <div id="planning-list"></div>
+      </div>
+      <div class="cbox">
+        <div style="font-size:10px;color:var(--fg3);text-transform:uppercase;letter-spacing:.5px;font-weight:600;margin-bottom:6px">Tiện ích xung quanh</div>
+        <div id="amenity-list" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px"></div>
+      </div>
+    </div>
+  </div>
+  <div id="dp-cta">
+    <button class="cta-p" onclick="showToast('Đã lưu vào danh sách yêu thích ❤️','ok')">❤️ Lưu dự án</button>
+    <button class="cta-s" onclick="showToast('Yêu cầu tư vấn đã gửi!','ok')">📞 Tư vấn</button>
+    <button class="cta-s" onclick="addCompare()">⚖️ So sánh</button>
+  </div>
+</div>
+
+<!-- GROUP BUY OVERLAY -->
+<div id="groupbuy-overlay" style="display:none;position:fixed;top:52px;left:0;right:0;bottom:0;z-index:950;background:var(--ink);overflow-y:auto">
+
+  <!-- Hero banner -->
+  <div id="gb-hero">
+    <div id="gb-hero-bg"></div>
+    <div id="gb-hero-content">
+      <div id="gb-hero-tag">🔥 PROPMAP MUA CHUNG</div>
+      <div id="gb-hero-title">Càng nhiều người — giá càng giảm sâu</div>
+      <div id="gb-hero-sub">Gom nhóm mua BĐS theo cơ chế đấu thầu tập thể. Sale tốt nhất được thuật toán chọn. Chủ đầu tư phải ngồi vào bàn đàm phán.</div>
+      <div id="gb-live-counter">
+        <div class="gb-live-dot"></div>
+        <span id="gb-live-text">247 người đang tham gia nhóm mua chung ngay lúc này</span>
+      </div>
+    </div>
+    <button onclick="closeGroupBuy()" id="gb-close-btn">✕ Đóng</button>
+  </div>
+
+  <!-- Stats strip -->
+  <div id="gb-stats-strip">
+    <div class="gb-strip-stat">
+      <div class="gb-strip-v" id="gbs-groups">12</div>
+      <div class="gb-strip-l">Nhóm đang mở</div>
+    </div>
+    <div class="gb-strip-sep"></div>
+    <div class="gb-strip-stat">
+      <div class="gb-strip-v" id="gbs-buyers">1,284</div>
+      <div class="gb-strip-l">Người tham gia</div>
+    </div>
+    <div class="gb-strip-sep"></div>
+    <div class="gb-strip-stat">
+      <div class="gb-strip-v" id="gbs-discount" style="color:var(--ruby)">-18%</div>
+      <div class="gb-strip-l">Giảm giá sâu nhất</div>
+    </div>
+    <div class="gb-strip-sep"></div>
+    <div class="gb-strip-stat">
+      <div class="gb-strip-v" id="gbs-deal" style="color:var(--gold)">3</div>
+      <div class="gb-strip-l">Deal sắp chốt</div>
+    </div>
+    <div class="gb-strip-sep"></div>
+    <div class="gb-strip-stat">
+      <div class="gb-strip-v" style="color:var(--emerald)">↑ Realtime</div>
+      <div class="gb-strip-l">Cập nhật liên tục</div>
+    </div>
+  </div>
+
+  <!-- Main content -->
+  <div id="gb-main">
+
+    <!-- Filter row -->
+    <div id="gb-filter-row">
+      <div style="font-size:12px;font-weight:700;color:var(--fg);white-space:nowrap">📋 Chỉ <span style="color:var(--ruby)">2 dự án</span> được chọn hôm nay</div>
+      <div style="font-size:10px;color:var(--fg3);margin-left:4px">· Thuật toán PropMap cập nhật lúc 08:00 sáng mỗi ngày</div>
+      <div style="margin-left:auto;background:rgba(255,77,109,.1);border:1px solid rgba(255,77,109,.25);border-radius:20px;padding:4px 12px;font-size:10px;color:var(--ruby);font-weight:700;white-space:nowrap">
+        🔄 Đổi dự án sau: <span id="gb-refresh-countdown">15:42:18</span>
+      </div>
+    </div>
+
+    <!-- Cards grid -->
+    <div id="gb-cards"></div>
+
+  </div>
+</div>
+
+<!-- GROUP BUY JOIN MODAL -->
+<div id="gb-join-modal" style="display:none;position:fixed;inset:0;z-index:2100;background:rgba(0,0,0,.8);align-items:center;justify-content:center;backdrop-filter:blur(10px)">
+  <div id="gb-join-box">
+    <div id="gb-join-header">
+      <div id="gb-join-emoji"></div>
+      <div style="flex:1">
+        <div id="gb-join-title" style="font-family:'Playfair Display',serif;font-size:16px;font-weight:800;margin-bottom:3px"></div>
+        <div id="gb-join-proj" style="font-size:11px;color:var(--fg3)"></div>
+      </div>
+      <button onclick="closeJoinModal()" style="background:var(--ink4);border:1px solid var(--line2);color:var(--fg2);width:28px;height:28px;border-radius:50%;cursor:pointer;font-size:13px">✕</button>
+    </div>
+
+    <!-- Price ladder -->
+    <div style="font-size:10px;font-weight:700;color:var(--fg3);text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px">📉 Thang giảm giá — càng đông càng rẻ</div>
+    <div id="gb-price-ladder"></div>
+
+    <!-- Current status -->
+    <div id="gb-join-status-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <span style="font-size:11px;font-weight:700" id="gb-join-cur-label"></span>
+        <span style="font-size:11px;color:var(--fg3)" id="gb-join-next-label"></span>
+      </div>
+      <div style="height:8px;background:var(--ink4);border-radius:4px;overflow:hidden;margin-bottom:6px">
+        <div id="gb-join-prog-bar" style="height:100%;border-radius:4px;background:linear-gradient(90deg,var(--ruby),var(--gold));transition:width .4s"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--fg3)">
+        <span id="gb-join-members-count"></span>
+        <span id="gb-join-next-milestone"></span>
+      </div>
+    </div>
+
+    <!-- FOMO bar -->
+    <div id="gb-fomo-bar">
+      <span id="gb-fomo-text"></span>
+    </div>
+
+    <!-- CTA -->
+    <div style="display:flex;gap:8px;margin-top:14px">
+      <button onclick="closeJoinModal()" style="flex:1;background:none;border:1px solid var(--line2);color:var(--fg3);font-family:inherit;font-size:11px;border-radius:10px;padding:10px;cursor:pointer">Để sau</button>
+      <button id="gb-join-cta" onclick="joinGroupBuy()" style="flex:3;background:linear-gradient(135deg,var(--ruby),var(--gold));color:#fff;font-weight:800;font-size:13px;border:none;border-radius:10px;padding:10px;cursor:pointer;transition:transform .15s">🔥 Tham gia ngay — Khóa giá này!</button>
+    </div>
+    <div style="text-align:center;font-size:9px;color:var(--fg3);margin-top:8px">Miễn phí tham gia · Không cam kết mua · Rút khỏi nhóm bất kỳ lúc nào</div>
+  </div>
+</div>
+
+<!-- ROLE OVERLAY -->
+<div id="role-overlay">
+
+  <!-- ── CƯ DÂN — KHO VIDEO ── -->
+  <div class="ro-page" id="page-resident">
+    <div class="ro-header">
+      <div>
+        <div class="ro-title">🎬 Video thực tế từ Cư dân</div>
+        <div class="ro-sub">Nội dung do cư dân thực tế quay — được sale tài trợ · Xem đủ 30 giây = sale nhận thông báo</div>
+      </div>
+      <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
+        <select class="fsel" style="max-width:180px" id="res-proj-filter" onchange="renderResidentPage()">
+          <option value="all">Tất cả dự án</option>
+          <option value="vinhomes">Vinhomes Ocean Park</option>
+          <option value="masteri">Masteri Thảo Điền</option>
+          <option value="eco">Eco Central Park</option>
+          <option value="sunshine">Sunshine City</option>
+        </select>
+        <select class="fsel" style="max-width:150px" id="res-cat-filter" onchange="renderResidentPage()">
+          <option value="all">Tất cả chủ đề</option>
+          <option value="life">Cuộc sống thực tế</option>
+          <option value="view">View & không gian</option>
+          <option value="amenity">Tiện ích</option>
+          <option value="mgmt">Ban quản lý</option>
+        </select>
+      </div>
+    </div>
+    <div class="ro-body">
+      <!-- Stats bar -->
+      <div style="display:flex;gap:10px;margin-bottom:16px">
+        <div class="vid-stat-box"><div class="vid-stat-v" id="res-stat-total">0</div><div class="vid-stat-l">Video</div></div>
+        <div class="vid-stat-box"><div class="vid-stat-v" id="res-stat-views">0</div><div class="vid-stat-l">Lượt xem đủ 30s</div></div>
+        <div class="vid-stat-box"><div class="vid-stat-v" id="res-stat-notif">0</div><div class="vid-stat-l">Thông báo gửi sale</div></div>
+        <div class="vid-stat-box" style="border-color:rgba(232,160,32,.3);background:rgba(232,160,32,.05)"><div class="vid-stat-v" style="color:var(--gold)" id="res-stat-fund">0đ</div><div class="vid-stat-l">Tổng tài trợ</div></div>
+      </div>
+      <!-- Video grid -->
+      <div class="vid-grid" id="resident-video-grid"></div>
+    </div>
+  </div>
+
+  <!-- ── CHỦ ĐẦU TƯ ── -->
+  <div class="ro-page" id="page-developer">
+    <div class="ro-header">
+      <div>
+        <div class="ro-title">🏗 Xác nhận thành tích Sale</div>
+        <div class="ro-sub">Danh sách yêu cầu xác nhận từ sale — xem xét và phê duyệt để tăng uy tín hệ sinh thái</div>
+      </div>
+      <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
+        <div style="background:rgba(255,149,0,.1);border:1px solid rgba(255,149,0,.3);border-radius:8px;padding:5px 12px;font-size:11px;color:var(--amber);font-weight:700">⏳ 4 yêu cầu chờ</div>
+        <div style="background:rgba(0,200,150,.1);border:1px solid rgba(0,200,150,.3);border-radius:8px;padding:5px 12px;font-size:11px;color:var(--emerald);font-weight:700">✓ 12 đã xác nhận</div>
+      </div>
+    </div>
+    <div class="ro-body">
+      <div class="filter-row">
+        <button class="fb on" onclick="filterDevReq('all',this)">Tất cả</button>
+        <button class="fb" onclick="filterDevReq('pending',this)">⏳ Chờ xét duyệt</button>
+        <button class="fb" onclick="filterDevReq('confirmed',this)">✅ Đã xác nhận</button>
+      </div>
+      <div class="req-list" id="dev-req-list"></div>
+    </div>
+  </div>
+
+  <!-- ── SALE ── -->
+  <div class="ro-page" id="page-sale">
+    <div class="ro-header">
+      <div>
+        <div class="ro-title">🤝 Dashboard Sale</div>
+        <div class="ro-sub">Quản lý quà tặng, báo giá và xác nhận uy tín chuyên môn qua AI</div>
+      </div>
+    </div>
+    <div class="ro-body">
+      <div class="sale-grid">
+        <!-- Gifts -->
+        <div class="sale-section">
+          <div class="sale-sec-title">🎁 Quà tặng sẵn sàng cho khách</div>
+          <div id="gift-list"></div>
+          <button style="margin-top:10px;width:100%;background:none;border:1px dashed var(--line2);color:var(--fg3);font-family:inherit;font-size:11px;border-radius:8px;padding:7px;cursor:pointer" onclick="showToast('Thêm quà tặng mới','info')">+ Thêm quà tặng</button>
+        </div>
+        <!-- Prices -->
+        <div class="sale-section">
+          <div class="sale-sec-title">💰 Mức giá tôi đặt cho dự án</div>
+          <div id="price-proj-list"></div>
+          <button style="margin-top:10px;width:100%;background:none;border:1px dashed var(--line2);color:var(--fg3);font-family:inherit;font-size:11px;border-radius:8px;padding:7px;cursor:pointer" onclick="showToast('Thêm dự án báo giá','info')">+ Thêm dự án</button>
+        </div>
+      </div>
+
+      <!-- Video cư dân tài trợ -->
+      <div style="margin-bottom:10px;font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--fg);display:flex;align-items:center;gap:8px">
+        🎬 Video cư dân tôi tài trợ
+        <span style="flex:1;height:1px;background:var(--line)"></span>
+        <button class="btn-upload" style="font-size:10px;padding:5px 14px;text-transform:none;letter-spacing:0" onclick="showSponsorModal()">+ Tài trợ video mới</button>
+      </div>
+      <div id="sale-video-list" style="margin-bottom:18px"></div>
+
+      <!-- AI Interview -->
+      <div style="margin-bottom:10px;font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--fg);display:flex;align-items:center;gap:8px">
+        🎤 Bài trắc nghiệm chuyên môn
+        <span style="flex:1;height:1px;background:var(--line)"></span>
+        <span style="font-size:9px;color:var(--fg3);font-weight:400;text-transform:none;letter-spacing:0">Hoàn thành để nhận badge "Chuyên viên xác nhận"</span>
+      </div>
+      <div class="ai-interview">
+        <div class="ai-iv-header">
+          <div class="ai-iv-avatar">🤖</div>
+          <div>
+            <div class="ai-iv-name">PropMap AI Interviewer</div>
+            <div class="ai-iv-desc">Phỏng vấn chuyên sâu về dự án bạn tư vấn — không thể gian lận</div>
+          </div>
+          <div class="ai-iv-status">
+            <div class="ai-iv-dot"></div> Sẵn sàng phỏng vấn
+          </div>
+        </div>
+        <div class="ai-iv-chat" id="iv-chat">
+          <div class="ai-msg from-ai">
+            <div class="ai-msg-label">PropMap AI</div>
+            Xin chào! Tôi là trợ lý AI của PropMap. Tôi sẽ đặt một số câu hỏi để xác nhận kiến thức chuyên môn của bạn về các dự án bạn đang tư vấn. Hãy trả lời thành thật và đầy đủ nhất có thể.
+            <br><br>Câu hỏi đầu tiên: <strong>Dự án Vinhomes Ocean Park hiện tại có những tiện ích nổi bật nào, và tiến độ bàn giao tại thời điểm này ra sao?</strong>
+          </div>
+        </div>
+        <div class="ai-iv-input-row">
+          <textarea class="ai-iv-inp" id="iv-inp" placeholder="Nhập câu trả lời của bạn..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendIvMsg()}"></textarea>
+          <button class="btn-send" onclick="sendIvMsg()">➤</button>
+        </div>
+        <div class="ai-iv-footer">
+          🔒 Câu trả lời được đánh giá bởi AI — kết quả hiển thị trên hồ sơ sale của bạn
+          <span style="margin-left:auto;color:var(--gold);font-weight:600" id="iv-progress">Câu 1/5</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+<!-- Video Player + 30s Timer Overlay -->
+<div class="vid-timer-overlay" id="vid-overlay">
+  <div class="vid-player-box">
+    <div class="vid-player-screen" id="vid-screen">
+      <span id="vid-screen-emoji">🏢</span>
+      <div style="position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.5),transparent)"></div>
+      <div style="position:absolute;bottom:12px;left:14px;right:14px">
+        <div style="font-weight:700;font-size:13px;color:#fff" id="vid-playing-title"></div>
+        <div style="font-size:10px;color:rgba(255,255,255,.7)" id="vid-playing-meta"></div>
+      </div>
+    </div>
+
+    <div class="vid-timer-bar-wrap">
+      <div class="vid-timer-bar" id="vid-timer-bar"></div>
+    </div>
+    <div class="vid-timer-label" id="vid-timer-label">⏱ Đang xem... 0s / 30s để gửi thông báo cho sale</div>
+
+    <div class="vid-notif-flash" id="vid-notif-flash">
+      <span style="font-size:18px">🔔</span>
+      <div>
+        <div style="font-weight:700;font-size:12px">Đã gửi thông báo cho sale!</div>
+        <div style="font-size:10px;color:var(--fg2)" id="vid-notif-detail"></div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:8px;align-items:center">
+      <button onclick="stopVideo()" style="flex:1;background:var(--ink4);border:1px solid var(--line2);color:var(--fg);font-family:inherit;font-size:11px;border-radius:8px;padding:8px;cursor:pointer">✕ Đóng</button>
+      <button onclick="contactSaleFromVideo()" id="vid-contact-btn" style="flex:2;background:linear-gradient(135deg,var(--gold),var(--amber));color:#000;font-weight:700;font-size:11px;border:none;border-radius:8px;padding:8px;cursor:pointer;display:none">📞 Liên hệ sale tư vấn ngay</button>
+    </div>
+  </div>
+</div>
+
+<!-- Sponsor Video Modal -->
+<div id="sponsor-modal" style="position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;backdrop-filter:blur(8px)">
+  <div style="background:var(--ink2);border:1px solid var(--line2);border-radius:18px;padding:22px;width:500px;max-width:95vw">
+    <div style="font-family:'Playfair Display',serif;font-size:16px;font-weight:800;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center">
+      🎬 Tài trợ video cư dân mới
+      <button onclick="document.getElementById('sponsor-modal').style.display='none'" style="background:var(--ink4);border:1px solid var(--line2);color:var(--fg2);width:28px;height:28px;border-radius:50%;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center">✕</button>
+    </div>
+
+    <!-- Step 1: Chọn dự án & chủ đề -->
+    <div style="margin-bottom:12px">
+      <div style="font-size:10px;font-weight:700;color:var(--fg3);text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px">Dự án</div>
+      <select class="fsel" style="width:100%" id="sp-project">
+        <option value="vinhomes">Vinhomes Ocean Park</option>
+        <option value="masteri">Masteri Thảo Điền</option>
+        <option value="eco">Eco Central Park</option>
+        <option value="sunshine">Sunshine City</option>
+      </select>
+    </div>
+    <div style="margin-bottom:12px">
+      <div style="font-size:10px;font-weight:700;color:var(--fg3);text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px">Chủ đề video muốn cư dân quay</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap" id="sp-topic-row">
+        <button class="post-type-btn on" onclick="selectSpTopic(this)">🌅 View & không gian</button>
+        <button class="post-type-btn" onclick="selectSpTopic(this)">🏊 Tiện ích</button>
+        <button class="post-type-btn" onclick="selectSpTopic(this)">🏠 Cuộc sống thực tế</button>
+        <button class="post-type-btn" onclick="selectSpTopic(this)">🔧 Ban quản lý</button>
+      </div>
+    </div>
+
+    <!-- Thỏa thuận với cư dân -->
+    <div style="margin-bottom:12px">
+      <div style="font-size:10px;font-weight:700;color:var(--fg3);text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px">Thỏa thuận với cư dân (ghi chú nội bộ)</div>
+      <input id="sp-deal" placeholder="VD: Trả 500k khi video đạt 100 lượt xem 30 giây..." style="width:100%;background:var(--ink3);border:1px solid var(--line2);color:var(--fg);font-family:inherit;font-size:12px;border-radius:10px;padding:9px 12px;outline:none">
+    </div>
+
+    <!-- Ngân sách tài trợ -->
+    <div style="margin-bottom:16px">
+      <div style="font-size:10px;font-weight:700;color:var(--fg3);text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px">Ngân sách tài trợ tối đa</div>
+      <div style="display:flex;gap:8px">
+        <input id="sp-budget" type="number" placeholder="VD: 2000000" style="flex:1;background:var(--ink3);border:1px solid var(--line2);color:var(--fg);font-family:inherit;font-size:12px;border-radius:10px;padding:9px 12px;outline:none">
+        <div style="background:var(--ink3);border:1px solid var(--line2);border-radius:10px;padding:9px 12px;font-size:12px;color:var(--fg3)">₫</div>
+      </div>
+    </div>
+
+    <!-- Cơ chế trigger -->
+    <div style="background:rgba(46,143,255,.06);border:1px solid rgba(46,143,255,.2);border-radius:10px;padding:12px;margin-bottom:16px;font-size:11px;color:var(--fg2);line-height:1.7">
+      📊 <strong style="color:var(--sapphire)">Cơ chế tự động:</strong> Mỗi khi khách xem video này đủ <strong>30 giây</strong>, PropMap sẽ gửi thông báo realtime về cho bạn kèm thông tin: thời điểm xem, thời lượng xem, dự án đang xem — để bạn chủ động follow up.
+    </div>
+
+    <div style="display:flex;justify-content:flex-end;gap:8px">
+      <button onclick="document.getElementById('sponsor-modal').style.display='none'" style="background:none;border:1px solid var(--line2);color:var(--fg3);font-family:inherit;font-size:11px;border-radius:8px;padding:8px 16px;cursor:pointer">Huỷ</button>
+      <button onclick="submitSponsor()" style="background:linear-gradient(135deg,var(--gold),var(--amber));color:#000;font-weight:700;font-size:11px;border:none;border-radius:8px;padding:8px 20px;cursor:pointer">🚀 Bắt đầu tài trợ</button>
+    </div>
+  </div>
+</div>
+
+<!-- Post Modal -->
+</div><!-- end role-overlay -->
+
+<div id="toast"></div>
+<div id="map-tooltip"><div class="mtt" id="mtt-inner"></div></div>
+
+<script>
+// ═══════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════
+const PROJECTS = [
+  {id:1,name:"Vinhomes Ocean Park 2",loc:"Gia Lâm, Hà Nội",city:"hn",lat:20.9968,lng:105.9752,type:"cc",
+   icon:"🌊",color:"#2e8fff",price:3.2,priceUnit:"tỷ",priceM2:52,badges:["hot","new"],
+   aiScore:88,scoreCriteria:{liquidity:90,growth:88,developer:95,legal:85,amenity:92,progress:78},
+   investor:"Vinhomes",floors:35,units:2400,sold:78,rating:4.6,reviewCount:312,
+   roiYield:5.2,priceGrowth:"+12.3%",
+   trend:[38,40,42,44,45,47,48,50,51,52],
+   reviews:[
+     {name:"Nguyễn Minh Tuấn",avatar:"👨",verified:true,stars:5,text:"Dự án rất đáng đầu tư, tiến độ nhanh, pháp lý rõ ràng. Môi trường sống xanh sạch, trẻ em rất thích.",tags:["p:Pháp lý rõ","p:Tiến độ tốt","p:Môi trường xanh"]},
+     {name:"Trần Thị Lan",avatar:"👩",verified:true,stars:4,text:"Vị trí đẹp, view hồ tuyệt vời. Giá hơi cao nhưng xứng đáng với chất lượng và uy tín chủ đầu tư.",tags:["p:View đẹp","p:Uy tín CĐT","n:Giá cao"]},
+     {name:"Phạm Văn Hùng",avatar:"🧑",verified:false,stars:4,text:"Khu vực đang phát triển mạnh, hạ tầng metro sắp hoàn thiện, tiềm năng tăng giá rất tốt trong 2-3 năm tới.",tags:["p:Tiềm năng cao","p:Metro gần"]}
+   ],
+   planning:[{name:"Metro số 8 (Cổ Nhuế–Dương Xá)",color:"#6ab4ff",year:"2027"},{name:"Vành đai 3.5",color:"#a78bfa",year:"2025"},{name:"KĐT đô thị mới Gia Lâm",color:"#00c896",year:"2026"}],
+   amenities:[{icon:"🏥",name:"BV Đa Khoa",dist:"1.2km"},{icon:"🏫",name:"Trường QT",dist:"0.5km"},{icon:"🛒",name:"Vincom",dist:"0.3km"},{icon:"🌳",name:"Công viên",dist:"0.1km"},{icon:"🏊",name:"Bể bơi",dist:"0.2km"},{icon:"⛽",name:"Xăng dầu",dist:"0.8km"}]
+  },
+  {id:2,name:"Masteri West Heights",loc:"Nam Từ Liêm, Hà Nội",city:"hn",lat:21.0285,lng:105.7640,type:"cc",
+   icon:"🏙",color:"#a78bfa",price:4.5,priceUnit:"tỷ",priceM2:68,badges:["hot"],
+   aiScore:84,scoreCriteria:{liquidity:85,growth:82,developer:90,legal:88,amenity:80,progress:82},
+   investor:"Masterise",floors:42,units:1800,sold:65,rating:4.4,reviewCount:218,
+   roiYield:4.8,priceGrowth:"+9.5%",
+   trend:[50,52,55,57,60,62,63,65,67,68],
+   reviews:[
+     {name:"Lê Thanh Hoa",avatar:"👩",verified:true,stars:5,text:"Vị trí đắc địa tại trung tâm mở rộng Hà Nội. Thiết kế hiện đại, nội thất cao cấp từ CĐT uy tín hàng đầu.",tags:["p:Vị trí tốt","p:Thiết kế đẹp","p:Cao cấp"]},
+     {name:"Hoàng Đức Anh",avatar:"🧔",verified:true,stars:4,text:"Tiện ích nội khu rất đầy đủ, an ninh tốt. Giá hơi cao so với mặt bằng chung nhưng phù hợp với phân khúc.",tags:["p:Tiện ích tốt","p:An ninh","n:Giá cao"]}
+   ],
+   planning:[{name:"Metro số 5 (Văn Cao–Hòa Lạc)",color:"#6ab4ff",year:"2028"},{name:"Cầu Vĩnh Tuy 2",color:"#a78bfa",year:"Hoàn thành"},{name:"Khu đô thị Smart City",color:"#f5c842",year:"2025"}],
+   amenities:[{icon:"🏥",name:"BV Bạch Mai CS2",dist:"2.1km"},{icon:"🏫",name:"Vinschool",dist:"0.4km"},{icon:"🛒",name:"Aeon Mall",dist:"1.5km"},{icon:"⚽",name:"Sân bóng",dist:"0.6km"},{icon:"☕",name:"The Coffee House",dist:"0.2km"},{icon:"🏋",name:"Gym",dist:"0.3km"}]
+  },
+  {id:3,name:"Vinhomes Grand Park",loc:"Quận 9, TP.HCM",city:"hcm",lat:10.8231,lng:106.8120,type:"cc",
+   icon:"🌿",color:"#00c896",price:2.8,priceUnit:"tỷ",priceM2:45,badges:["new","deal"],
+   aiScore:91,scoreCriteria:{liquidity:92,growth:94,developer:95,legal:90,amenity:88,progress:88},
+   investor:"Vinhomes",floors:30,units:10000,sold:85,rating:4.7,reviewCount:892,
+   roiYield:6.1,priceGrowth:"+15.2%",
+   trend:[30,32,33,35,37,39,40,42,44,45],
+   reviews:[
+     {name:"Võ Thị Mai",avatar:"👩",verified:true,stars:5,text:"Dự án khổng lồ nhưng quy hoạch rất bài bản. Metro gần đây, giá tăng mạnh, đầu tư cực kỳ hiệu quả.",tags:["p:Metro gần","p:Tăng giá tốt","p:Quy hoạch bài bản"]},
+     {name:"Nguyễn Quốc Khánh",avatar:"👨",verified:true,stars:5,text:"Đã mua 2 căn đầu tư, cho thuê 18tr/tháng, yield ~6%. Chủ đầu tư Vinhomes luôn đảm bảo tiến độ.",tags:["p:Yield cao","p:Tiến độ đảm bảo","p:Dễ cho thuê"]},
+     {name:"Trương Bảo Châu",avatar:"🧑",verified:false,stars:4,text:"Khu vực Quận 9 đang bùng nổ sau khi lên Thành phố Thủ Đức. Rất tiềm năng dài hạn.",tags:["p:Tiềm năng dài hạn","p:Thủ Đức phát triển"]}
+   ],
+   planning:[{name:"Metro số 1 (BT–Suối Tiên)",color:"#6ab4ff",year:"Hoàn thành"},{name:"Đường cao tốc TP.HCM–Long Thành",color:"#a78bfa",year:"2025"},{name:"Sân bay Long Thành",color:"#f5c842",year:"2026"}],
+   amenities:[{icon:"🏥",name:"BV Quận 9",dist:"1.8km"},{icon:"🏫",name:"Vinschool",dist:"0.3km"},{icon:"🛒",name:"Vincom Mega Mall",dist:"0.5km"},{icon:"🎢",name:"Công viên VinWonders",dist:"1.0km"},{icon:"🏊",name:"Hồ bơi",dist:"0.2km"},{icon:"🌳",name:"Central Park",dist:"0.4km"}]
+  },
+  {id:4,name:"Sunwah Pearl",loc:"Bình Thạnh, TP.HCM",city:"hcm",lat:10.7980,lng:106.7241,type:"cc",
+   icon:"🦢",color:"#f5c842",price:8.5,priceUnit:"tỷ",priceM2:115,badges:["hot"],
+   aiScore:79,scoreCriteria:{liquidity:75,growth:78,developer:85,legal:88,amenity:85,progress:72},
+   investor:"Sunwah",floors:48,units:680,sold:72,rating:4.3,reviewCount:145,
+   roiYield:3.9,priceGrowth:"+6.8%",
+   trend:[90,95,98,100,105,108,110,112,114,115],
+   reviews:[
+     {name:"Phạm Hồng Nhung",avatar:"👩",verified:true,stars:4,text:"Căn hộ cao cấp view sông Sài Gòn cực đẹp. Phù hợp cho người ở thực hơn đầu tư vì giá cao, yield thấp.",tags:["p:View đẹp","p:Cao cấp","n:Yield thấp","n:Giá cao"]},
+     {name:"David Nguyen",avatar:"🧔",verified:true,stars:5,text:"Perfect for expats! Great location, international standard facilities, excellent management.",tags:["p:Expat-friendly","p:Quản lý tốt","p:Vị trí tốt"]}
+   ],
+   planning:[{name:"Metro số 2 (Tham Lương–Thủ Thiêm)",color:"#6ab4ff",year:"2028"},{name:"Cầu Thủ Thiêm 4",color:"#a78bfa",year:"2025"},{name:"Khu đô thị Thủ Thiêm mở rộng",color:"#00c896",year:"2027"}],
+   amenities:[{icon:"🏥",name:"BV Bình Dân",dist:"2.5km"},{icon:"🏫",name:"BIS Saigon",dist:"1.2km"},{icon:"🛒",name:"Crescent Mall",dist:"3.0km"},{icon:"🍽",name:"Nhà hàng",dist:"0.1km"},{icon:"🏊",name:"Pool 4 tầng",dist:"0.2km"},{icon:"🎾",name:"Tennis",dist:"0.3km"}]
+  },
+  {id:5,name:"The Empyrean Đà Nẵng",loc:"Sơn Trà, Đà Nẵng",city:"dn",lat:16.0748,lng:108.2350,type:"cc",
+   icon:"🌅",color:"#ff9500",price:5.2,priceUnit:"tỷ",priceM2:78,badges:["new"],
+   aiScore:76,scoreCriteria:{liquidity:72,growth:85,developer:78,legal:80,amenity:82,progress:65},
+   investor:"BRG Group",floors:38,units:890,sold:48,rating:4.5,reviewCount:87,
+   roiYield:7.8,priceGrowth:"+18.5%",
+   trend:[55,58,60,63,65,68,70,73,76,78],
+   reviews:[
+     {name:"Nguyễn Phước Lộc",avatar:"👨",verified:true,stars:5,text:"Đà Nẵng đang bùng nổ du lịch, yield cho thuê ngắn hạn lên đến 9-10%/năm. Đầu tư nghỉ dưỡng tuyệt vời.",tags:["p:Yield cao","p:Du lịch tốt","p:Nghỉ dưỡng"]},
+     {name:"Sarah K.",avatar:"👩",verified:false,stars:4,text:"Great beachside development with amazing ocean views. Da Nang real estate is booming!",tags:["p:View biển","p:Tăng trưởng mạnh"]}
+   ],
+   planning:[{name:"Mở rộng sân bay Đà Nẵng",color:"#f5c842",year:"2026"},{name:"Hầm Hải Vân 3",color:"#a78bfa",year:"2027"},{name:"Khu resort cao cấp Sơn Trà",color:"#00c896",year:"2025"}],
+   amenities:[{icon:"🏖",name:"Bãi biển Mỹ Khê",dist:"0.3km"},{icon:"🏥",name:"BV Đà Nẵng",dist:"3.5km"},{icon:"🏫",name:"Trường QT",dist:"2.0km"},{icon:"🛒",name:"Vincom",dist:"1.5km"},{icon:"🎣",name:"Câu lạc bộ",dist:"0.5km"},{icon:"🌊",name:"Marina",dist:"0.8km"}]
+  },
+  {id:6,name:"Ecopark Township",loc:"Văn Giang, Hưng Yên",city:"hn",lat:20.9667,lng:105.8982,type:"biet-thu",
+   icon:"🌲",color:"#00c896",price:12.5,priceUnit:"tỷ",priceM2:38,badges:["deal"],
+   aiScore:82,scoreCriteria:{liquidity:78,growth:86,developer:88,legal:92,amenity:90,progress:80},
+   investor:"Ecopark",floors:3,units:1200,sold:91,rating:4.8,reviewCount:456,
+   roiYield:4.1,priceGrowth:"+11.2%",
+   trend:[25,27,28,30,32,34,35,36,37,38],
+   reviews:[
+     {name:"Bùi Văn Nam",avatar:"👨",verified:true,stars:5,text:"Khu đô thị xanh đẳng cấp nhất Hà Nội. Đã sống 3 năm, chất lượng cuộc sống tuyệt vời, con cái được học trường tốt.",tags:["p:Chất lượng cao","p:Giáo dục tốt","p:Môi trường xanh","p:Cộng đồng văn minh"]},
+     {name:"Lê Quỳnh Anh",avatar:"👩",verified:true,stars:5,text:"Pháp lý hoàn chỉnh, sổ đỏ lâu dài. Ecopark là khu đô thị kiểu mẫu, giá trị chỉ tăng không giảm.",tags:["p:Sổ đỏ lâu dài","p:Pháp lý tốt","p:Giá trị tăng"]}
+   ],
+   planning:[{name:"Vành đai 4 Hà Nội",color:"#a78bfa",year:"2026"},{name:"Metro Hà Nội mở rộng",color:"#6ab4ff",year:"2030"},{name:"Cầu Tứ Liên",color:"#f5c842",year:"2025"}],
+   amenities:[{icon:"🏥",name:"BV Ecopark",dist:"0.5km"},{icon:"🏫",name:"TH School",dist:"0.3km"},{icon:"🛒",name:"Ecomart",dist:"0.4km"},{icon:"🌳",name:"50ha cây xanh",dist:"0.1km"},{icon:"⛳",name:"Golf Club",dist:"1.2km"},{icon:"🎭",name:"Nhà hát",dist:"0.6km"}]
+  },
+  {id:7,name:"Akari City",loc:"Bình Tân, TP.HCM",city:"hcm",lat:10.7553,lng:106.6061,type:"cc",
+   icon:"🌸",color:"#ff7090",price:2.3,priceUnit:"tỷ",priceM2:38,badges:["new","deal"],
+   aiScore:73,scoreCriteria:{liquidity:70,growth:78,developer:80,legal:75,amenity:72,progress:70},
+   investor:"Nam Long",floors:25,units:3200,sold:55,rating:4.1,reviewCount:203,
+   roiYield:5.8,priceGrowth:"+7.9%",
+   trend:[28,29,30,31,32,33,34,35,36,38],
+   reviews:[
+     {name:"Trần Minh Châu",avatar:"🧑",verified:true,stars:4,text:"Dự án phù hợp với tầm trung, giá cả hợp lý. Chủ đầu tư Nam Long có kinh nghiệm lâu năm.",tags:["p:Giá hợp lý","p:Tầm trung","p:Uy tín CĐT"]},
+     {name:"Nguyễn Thị Thu",avatar:"👩",verified:false,stars:3,text:"Tiến độ hơi chậm so với cam kết. Tuy nhiên giá tốt và vị trí thuận tiện cho người làm ở Bình Tân.",tags:["n:Tiến độ chậm","p:Giá tốt","p:Vị trí thuận tiện"]}
+   ],
+   planning:[{name:"Metro số 3A (Bến Thành–Tân Kiên)",color:"#6ab4ff",year:"2030"},{name:"Nâng cấp Quốc lộ 1A",color:"#a78bfa",year:"2025"},{name:"KCN Tân Tạo mở rộng",color:"#f5c842",year:"2026"}],
+   amenities:[{icon:"🏥",name:"BV Bình Tân",dist:"1.5km"},{icon:"🏫",name:"Trường Tiểu học",dist:"0.4km"},{icon:"🛒",name:"Aeon Bình Tân",dist:"2.0km"},{icon:"⚽",name:"Sân bóng",dist:"0.7km"},{icon:"☕",name:"Cafe",dist:"0.2km"},{icon:"🏊",name:"Bể bơi",dist:"0.5km"}]
+  },
+  {id:8,name:"Sunshine Heritage",loc:"Ciputra, Hà Nội",city:"hn",lat:21.0767,lng:105.8089,type:"cc",
+   icon:"☀️",color:"#f5c842",price:6.8,priceUnit:"tỷ",priceM2:95,badges:["hot","new"],
+   aiScore:80,scoreCriteria:{liquidity:82,growth:80,developer:78,legal:85,amenity:90,progress:76},
+   investor:"Sunshine Group",floors:38,units:960,sold:60,rating:4.2,reviewCount:167,
+   roiYield:4.5,priceGrowth:"+8.7%",
+   trend:[70,74,78,80,82,85,88,90,93,95],
+   reviews:[
+     {name:"Đặng Hữu Phước",avatar:"👨",verified:true,stars:4,text:"Khu Ciputra đã có hạ tầng hoàn thiện. Sunshine Heritage hưởng lợi hoàn toàn, tiện ích sẵn có.",tags:["p:Hạ tầng sẵn","p:Tiện ích đầy đủ","p:Khu dân cư văn minh"]},
+     {name:"Nguyễn Lan Chi",avatar:"👩",verified:false,stars:4,text:"Thiết kế đẹp, sang trọng. Giá hơi cao nhưng xứng đáng với vị trí Ciputra.",tags:["p:Thiết kế đẹp","p:Vị trí Ciputra","n:Giá cao"]}
+   ],
+   planning:[{name:"Metro số 2 (Nội Bài–Nam Thăng Long)",color:"#6ab4ff",year:"2028"},{name:"Nhật Tân–Nội Bài mở rộng",color:"#a78bfa",year:"2025"},{name:"Công viên Hòa Bình mới",color:"#00c896",year:"2026"}],
+   amenities:[{icon:"🏥",name:"Ciputra Medical",dist:"0.8km"},{icon:"🏫",name:"BIS Hà Nội",dist:"0.5km"},{icon:"🛒",name:"Lotte Mall",dist:"1.0km"},{icon:"🎾",name:"Tennis Club",dist:"0.4km"},{icon:"🏊",name:"Bể bơi Olympic",dist:"0.3km"},{icon:"🌳",name:"Hồ Tây",dist:"1.5km"}]
+  },
+  // ══════════════════════════════════════
+  // 30 DỰ ÁN HÀ NỘI – NẠP TỪ DỮ LIỆU THỰC TẾ 2024-2025
+  // ══════════════════════════════════════
+  {id:9,name:"Noble Crystal Tây Hồ",loc:"Phú Thượng, Tây Hồ, Hà Nội",city:"hn",lat:21.0932,lng:105.8156,type:"cc",
+   icon:"💎",color:"#a78bfa",price:18.5,priceUnit:"tỷ",priceM2:210,badges:["hot","new"],
+   aiScore:86,scoreCriteria:{liquidity:80,growth:88,developer:85,legal:90,amenity:92,progress:72},
+   investor:"Sunshine Group / Wonderland",floors:40,units:955,sold:45,rating:4.5,reviewCount:89,
+   roiYield:3.2,priceGrowth:"+22.0%",
+   trend:[130,145,155,165,175,185,195,200,205,210],
+   reviews:[
+     {name:"Trần Hoài Nam",avatar:"👨",verified:true,stars:5,text:"Vị trí vàng khu Ciputra, view Hồ Tây tuyệt đẹp. Đây là phân khúc hạng sang thực sự, dành cho giới thượng lưu.",tags:["p:View Hồ Tây","p:Hạng sang","p:Vị trí Ciputra"]},
+     {name:"Lê Bảo Châu",avatar:"👩",verified:true,stars:4,text:"Giá cao nhưng thiết kế đẳng cấp, 50 tiện ích nội khu cao cấp. Pháp lý rõ ràng, CĐT Sunshine Group uy tín.",tags:["p:Tiện ích đẳng cấp","p:Pháp lý tốt","n:Giá rất cao"]}
+   ],
+   planning:[{name:"Metro số 2 (Nội Bài–Nam Thăng Long)",color:"#6ab4ff",year:"2028"},{name:"Nhật Tân–Nội Bài mở rộng",color:"#a78bfa",year:"2025"},{name:"Hồ Tây phát triển du lịch",color:"#00c896",year:"2026"}],
+   amenities:[{icon:"🌊",name:"Hồ Tây",dist:"0.5km"},{icon:"🏫",name:"BIS Hà Nội",dist:"0.8km"},{icon:"🛒",name:"Lotte Mall",dist:"1.2km"},{icon:"🍽",name:"Nhà hàng cao cấp",dist:"0.3km"},{icon:"🏊",name:"Pool Resort",dist:"0.1km"},{icon:"🌳",name:"Công viên nội khu",dist:"0.1km"}]
+  },
+  {id:10,name:"The Senique Hanoi",loc:"Vinhomes Ocean Park 1, Gia Lâm, Hà Nội",city:"hn",lat:21.0012,lng:105.9689,type:"cc",
+   icon:"🌸",color:"#00c896",price:5.8,priceUnit:"tỷ",priceM2:75,badges:["new"],
+   aiScore:82,scoreCriteria:{liquidity:80,growth:85,developer:88,legal:86,amenity:83,progress:74},
+   investor:"CapitaLand Development",floors:37,units:2150,sold:52,rating:4.4,reviewCount:134,
+   roiYield:5.5,priceGrowth:"+14.0%",
+   trend:[55,58,60,63,65,68,70,72,74,75],
+   reviews:[
+     {name:"Phạm Thị Thúy",avatar:"👩",verified:true,stars:4,text:"CapitaLand – thương hiệu Singapore uy tín hàng đầu. Nằm trong Vinhomes Ocean Park nên hạ tầng, tiện ích đã hoàn thiện, rất yên tâm.",tags:["p:CĐT Singapore","p:Hạ tầng sẵn","p:Vị trí Ocean Park"]},
+     {name:"Ngô Quốc Hùng",avatar:"🧔",verified:false,stars:4,text:"Giá hợp lý cho phân khúc cao cấp phía Đông. Metro số 8 sắp hoàn thiện sẽ tăng giá mạnh.",tags:["p:Giá hợp lý","p:Metro gần","p:Tiềm năng tốt"]}
+   ],
+   planning:[{name:"Metro số 8 (Cổ Nhuế–Dương Xá)",color:"#6ab4ff",year:"2027"},{name:"Cầu Trần Hưng Đạo",color:"#a78bfa",year:"2026"},{name:"KĐT Gia Lâm mở rộng",color:"#00c896",year:"2027"}],
+   amenities:[{icon:"🏥",name:"BV Đa Khoa Gia Lâm",dist:"2.0km"},{icon:"🏫",name:"Vinschool",dist:"0.4km"},{icon:"🛒",name:"Vincom Mega Mall",dist:"0.6km"},{icon:"🌊",name:"Hồ Ocean Park",dist:"0.3km"},{icon:"🏊",name:"Bể bơi",dist:"0.2km"},{icon:"⛽",name:"Xăng dầu",dist:"0.5km"}]
+  },
+  {id:11,name:"The Matrix Premium",loc:"Mễ Trì, Nam Từ Liêm, Hà Nội",city:"hn",lat:21.0112,lng:105.7743,type:"cc",
+   icon:"🏢",color:"#2e8fff",price:9.2,priceUnit:"tỷ",priceM2:105,badges:["hot","new"],
+   aiScore:83,scoreCriteria:{liquidity:82,growth:84,developer:88,legal:86,amenity:80,progress:70},
+   investor:"MIK Group",floors:44,units:990,sold:38,rating:4.3,reviewCount:76,
+   roiYield:4.2,priceGrowth:"+16.0%",
+   trend:[70,75,80,85,88,92,96,100,102,105],
+   reviews:[
+     {name:"Vũ Thanh Tùng",avatar:"👨",verified:true,stars:4,text:"Vị trí ngã tư Mễ Trì – Lê Quang Đạo, sát Mỹ Đình rất đắc địa. MIK Group làm dự án chất lượng cao, nội thất bàn giao sang.",tags:["p:Vị trí Mỹ Đình","p:Nội thất cao cấp","p:MIK uy tín"]},
+     {name:"Hoàng Anh Thư",avatar:"👩",verified:false,stars:4,text:"Giá cao nhưng 2 tòa tháp ấn tượng, view đẹp về phía sân Mỹ Đình. Bàn giao 2027, còn thời gian theo dõi.",tags:["p:Kiến trúc đẹp","p:View sân Mỹ Đình","n:Bàn giao muộn"]}
+   ],
+   planning:[{name:"Metro số 5 (Văn Cao–Hòa Lạc)",color:"#6ab4ff",year:"2028"},{name:"Mỹ Đình – Hòa Lạc nâng cấp",color:"#a78bfa",year:"2026"},{name:"KĐT Tây Nam Hà Nội",color:"#f5c842",year:"2026"}],
+   amenities:[{icon:"🏥",name:"BV 103",dist:"3.5km"},{icon:"🏫",name:"Vinschool",dist:"0.7km"},{icon:"🛒",name:"Aeon Mall Hà Đông",dist:"3.0km"},{icon:"⚽",name:"Sân Mỹ Đình",dist:"1.5km"},{icon:"🏋",name:"Gym",dist:"0.2km"},{icon:"☕",name:"Starbucks",dist:"0.5km"}]
+  },
+  {id:12,name:"Masteri Grand Avenue",loc:"Vinhomes Ocean Park 1, Gia Lâm, Hà Nội",city:"hn",lat:20.9998,lng:105.9702,type:"cc",
+   icon:"🌆",color:"#ff9500",price:6.2,priceUnit:"tỷ",priceM2:80,badges:["hot"],
+   aiScore:85,scoreCriteria:{liquidity:84,growth:86,developer:90,legal:88,amenity:85,progress:78},
+   investor:"Masterise Homes",floors:42,units:2500,sold:58,rating:4.5,reviewCount:198,
+   roiYield:5.3,priceGrowth:"+13.5%",
+   trend:[58,62,65,68,70,73,75,77,79,80],
+   reviews:[
+     {name:"Trịnh Quang Minh",avatar:"👨",verified:true,stars:5,text:"Masterise Homes làm dự án rất chỉn chu. The Lake view hồ Ocean Park đẹp, tiện ích 5 sao đã hoàn thiện.",tags:["p:View hồ đẹp","p:Tiện ích 5 sao","p:CĐT uy tín"]},
+     {name:"Đinh Thị Lan",avatar:"👩",verified:true,stars:4,text:"Mua đầu tư cho thuê, khách thuê rất nhiều do gần các KCN. Yield ổn định 5-6%/năm.",tags:["p:Dễ cho thuê","p:Gần KCN","p:Yield tốt"]}
+   ],
+   planning:[{name:"Metro số 8 (Cổ Nhuế–Dương Xá)",color:"#6ab4ff",year:"2027"},{name:"Vành đai 3.5",color:"#a78bfa",year:"2025"},{name:"Cao tốc Hà Nội–Hải Phòng mới",color:"#f5c842",year:"2028"}],
+   amenities:[{icon:"🏥",name:"BV Đa Khoa",dist:"1.5km"},{icon:"🏫",name:"Vinschool",dist:"0.3km"},{icon:"🛒",name:"Vincom",dist:"0.5km"},{icon:"🌊",name:"Hồ 6,1ha",dist:"0.2km"},{icon:"🎾",name:"Tennis",dist:"0.4km"},{icon:"🌳",name:"Công viên",dist:"0.1km"}]
+  },
+  {id:13,name:"The Ninety Complex",loc:"90 Láng, Đống Đa, Hà Nội",city:"hn",lat:21.0178,lng:105.8258,type:"cc",
+   icon:"🏙",color:"#ff4d6d",price:7.2,priceUnit:"tỷ",priceM2:85,badges:["new"],
+   aiScore:79,scoreCriteria:{liquidity:82,growth:78,developer:72,legal:80,amenity:88,progress:82},
+   investor:"Công ty TNHH TM Ánh Sao",floors:27,units:480,sold:70,rating:4.2,reviewCount:112,
+   roiYield:4.8,priceGrowth:"+9.0%",
+   trend:[65,68,70,72,74,76,78,80,83,85],
+   reviews:[
+     {name:"Lý Thị Hà",avatar:"👩",verified:true,stars:4,text:"Vị trí trung tâm Đống Đa, đi bộ đến phố cổ chỉ 15 phút. Tiện ích xung quanh cực kỳ phong phú.",tags:["p:Trung tâm thành phố","p:Tiện ích sẵn","p:Giao thông tốt"]},
+     {name:"Bùi Đức Anh",avatar:"🧔",verified:false,stars:4,text:"Quy mô nhỏ 480 căn nên cư dân không đông, yên tĩnh hơn. Giá hợp lý so với vị trí nội đô.",tags:["p:Quy mô vừa phải","p:Yên tĩnh","p:Giá hợp lý"]}
+   ],
+   planning:[{name:"Metro số 1 (Ngọc Hồi–Yên Viên)",color:"#6ab4ff",year:"2027"},{name:"Cải tạo đường Láng",color:"#a78bfa",year:"2025"},{name:"Công viên Thống Nhất nâng cấp",color:"#00c896",year:"2026"}],
+   amenities:[{icon:"🏥",name:"BV Đống Đa",dist:"0.8km"},{icon:"🏫",name:"ĐH Bách Khoa",dist:"1.5km"},{icon:"🛒",name:"Parkson Thái Hà",dist:"0.5km"},{icon:"☕",name:"Café",dist:"0.1km"},{icon:"🍜",name:"Ẩm thực phố Láng",dist:"0.2km"},{icon:"🏋",name:"Gym",dist:"0.3km"}]
+  },
+  {id:14,name:"The Nelson Private Residences",loc:"29 Láng Hạ, Ba Đình, Hà Nội",city:"hn",lat:21.0266,lng:105.8292,type:"cc",
+   icon:"👑",color:"#f5c842",price:16.5,priceUnit:"tỷ",priceM2:145,badges:["hot"],
+   aiScore:81,scoreCriteria:{liquidity:76,growth:80,developer:82,legal:88,amenity:92,progress:85},
+   investor:"HD Mon Holdings",floors:27,units:175,sold:68,rating:4.6,reviewCount:58,
+   roiYield:3.5,priceGrowth:"+12.0%",
+   trend:[110,115,120,125,128,132,136,140,142,145],
+   reviews:[
+     {name:"Nguyễn Hồng Hà",avatar:"👩",verified:true,stars:5,text:"Chỉ 175 căn, đây là boutique apartment thực sự tại trung tâm Ba Đình. Thiết kế Châu Âu sang trọng, phù hợp giới thượng lưu.",tags:["p:Boutique apartment","p:Trung tâm Ba Đình","p:Thiết kế sang trọng"]},
+     {name:"David Trần",avatar:"🧔",verified:true,stars:4,text:"Location is prime – walking distance to embassies, government offices. Perfect for expats and senior executives.",tags:["p:Vị trí Sứ quán","p:Expat-friendly","p:Tiện ích quanh vùng"]}
+   ],
+   planning:[{name:"Metro số 3 (Trôi–Nhổn–Ga Hà Nội)",color:"#6ab4ff",year:"Hoàn thành"},{name:"Cải tạo hồ Thành Công",color:"#00c896",year:"2025"},{name:"Đường Láng Hạ mở rộng",color:"#a78bfa",year:"2026"}],
+   amenities:[{icon:"🏥",name:"BV Tim Hà Nội",dist:"1.2km"},{icon:"🏫",name:"Trường Hà Nội–Amsterdam",dist:"2.0km"},{icon:"🛒",name:"Big C Thăng Long",dist:"1.5km"},{icon:"🍽",name:"Nhà hàng 5 sao",dist:"0.2km"},{icon:"🏊",name:"Hồ bơi riêng",dist:"0.1km"},{icon:"🌳",name:"Công viên Thành Công",dist:"0.5km"}]
+  },
+  {id:15,name:"Endless Skyline West Lake",loc:"Võ Chí Công, Phú Thượng, Tây Hồ, Hà Nội",city:"hn",lat:21.0885,lng:105.8121,type:"cc",
+   icon:"🌅",color:"#ff9500",price:12.0,priceUnit:"tỷ",priceM2:140,badges:["new"],
+   aiScore:77,scoreCriteria:{liquidity:74,growth:80,developer:72,legal:82,amenity:88,progress:88},
+   investor:"Công ty CP Nam Hưng",floors:27,units:150,sold:75,rating:4.3,reviewCount:62,
+   roiYield:3.8,priceGrowth:"+11.0%",
+   trend:[100,108,112,118,122,126,130,133,137,140],
+   reviews:[
+     {name:"Cao Minh Đức",avatar:"👨",verified:true,stars:4,text:"Dự án nhỏ view Hồ Tây cực kỳ hiếm. 150 căn bán gần hết, thanh khoản tốt. Đã cất nóc, bàn giao 2025.",tags:["p:View Hồ Tây","p:Đã cất nóc","p:Thanh khoản tốt"]},
+     {name:"Mai Anh Tuấn",avatar:"🧔",verified:false,stars:4,text:"Giá khá cao nhưng vị trí hiếm có. Kết hợp khách sạn boutique và căn hộ, tiềm năng cho thuê ngắn hạn rất tốt.",tags:["p:Airbnb tiềm năng","p:Vị trí hiếm","n:Quy mô nhỏ"]}
+   ],
+   planning:[{name:"Phát triển du lịch Tây Hồ",color:"#00c896",year:"2026"},{name:"Metro số 2 (Nội Bài–Nam Thăng Long)",color:"#6ab4ff",year:"2028"},{name:"Cải tạo đường Võ Chí Công",color:"#a78bfa",year:"2025"}],
+   amenities:[{icon:"🌊",name:"Hồ Tây",dist:"0.3km"},{icon:"🏥",name:"BV Tâm Anh",dist:"3.0km"},{icon:"🛒",name:"Lotte Mall",dist:"2.0km"},{icon:"☕",name:"Phố cafe Tây Hồ",dist:"0.5km"},{icon:"🍽",name:"Nhà hàng hải sản",dist:"0.4km"},{icon:"🏊",name:"Hồ bơi",dist:"0.1km"}]
+  },
+  {id:16,name:"Vinhomes Smart City – The Victoria",loc:"Tây Mỗ, Nam Từ Liêm, Hà Nội",city:"hn",lat:20.9908,lng:105.7618,type:"cc",
+   icon:"🤖",color:"#00c896",price:4.2,priceUnit:"tỷ",priceM2:62,badges:["hot","deal"],
+   aiScore:87,scoreCriteria:{liquidity:88,growth:84,developer:95,legal:90,amenity:88,progress:86},
+   investor:"MIK Group / Vinhomes",floors:35,units:1836,sold:72,rating:4.5,reviewCount:267,
+   roiYield:5.8,priceGrowth:"+10.5%",
+   trend:[44,46,48,50,52,54,56,58,60,62],
+   reviews:[
+     {name:"Nguyễn Đức Hải",avatar:"👨",verified:true,stars:5,text:"Smart City đã phát triển hoàn thiện, tiện ích cực kỳ đầy đủ. The Victoria thiết kế hiện đại, tiêu chuẩn cao hơn các phân khu cũ.",tags:["p:Hệ sinh thái Vinhomes","p:Smart City phát triển","p:Tiêu chuẩn cao"]},
+     {name:"Phan Thị Linh",avatar:"👩",verified:true,stars:4,text:"Đầu tư cho thuê rất tốt, gần Mỹ Đình, KĐT mới Tây Nam Hà Nội. Yield 5.5-6% ổn định.",tags:["p:Gần Mỹ Đình","p:Yield tốt","p:Dễ cho thuê"]}
+   ],
+   planning:[{name:"Metro số 5 (Văn Cao–Hòa Lạc)",color:"#6ab4ff",year:"2028"},{name:"Vành đai 4 Hà Nội",color:"#a78bfa",year:"2026"},{name:"Cầu Hà Nội mới",color:"#f5c842",year:"2027"}],
+   amenities:[{icon:"🏥",name:"BV Vinmec",dist:"2.0km"},{icon:"🏫",name:"Vinschool",dist:"0.3km"},{icon:"🛒",name:"Vinhomes Mega Mall",dist:"0.5km"},{icon:"🏋",name:"Fitness Center",dist:"0.2km"},{icon:"🌳",name:"Công viên 7ha",dist:"0.1km"},{icon:"⚽",name:"Sân bóng Mỹ Đình",dist:"3.0km"}]
+  },
+  {id:17,name:"The Paris – Vinhomes Ocean Park 1",loc:"Dương Xá, Gia Lâm, Hà Nội",city:"hn",lat:21.0030,lng:105.9750,type:"cc",
+   icon:"🗼",color:"#a78bfa",price:5.5,priceUnit:"tỷ",priceM2:74,badges:["new","deal"],
+   aiScore:84,scoreCriteria:{liquidity:82,growth:86,developer:92,legal:88,amenity:86,progress:76},
+   investor:"Mitsubishi & Vingroup",floors:33,units:3000,sold:60,rating:4.4,reviewCount:215,
+   roiYield:5.6,priceGrowth:"+13.0%",
+   trend:[52,55,57,60,62,65,68,70,72,74],
+   reviews:[
+     {name:"Kiều Văn Long",avatar:"👨",verified:true,stars:5,text:"Hợp tác Mitsubishi – Vingroup đảm bảo chất lượng Nhật Bản. The Paris thiết kế theo phong cách Châu Âu, đẳng cấp trong khu Ocean Park.",tags:["p:Chuẩn Nhật Bản","p:Thiết kế Châu Âu","p:Hợp tác quốc tế"]},
+     {name:"Bùi Thị Thu",avatar:"👩",verified:false,stars:4,text:"Nguồn cung lớn 3000 căn nhưng hấp thụ tốt. Khu Ocean Park đã phát triển mạnh, cư dân đông, tiện ích hoàn thiện.",tags:["p:Hấp thụ tốt","p:Cộng đồng lớn","p:Tiện ích đầy đủ"]}
+   ],
+   planning:[{name:"Metro số 8 (Cổ Nhuế–Dương Xá)",color:"#6ab4ff",year:"2027"},{name:"Cầu Trần Hưng Đạo",color:"#a78bfa",year:"2026"},{name:"Vành đai 3.5",color:"#f5c842",year:"2025"}],
+   amenities:[{icon:"🏥",name:"Vinmec Gia Lâm",dist:"1.8km"},{icon:"🏫",name:"Vinschool",dist:"0.3km"},{icon:"🛒",name:"Vincom Mega Mall",dist:"0.4km"},{icon:"🌊",name:"Hồ 6,1ha",dist:"0.3km"},{icon:"🎡",name:"VinWonders",dist:"1.5km"},{icon:"🏊",name:"Bể bơi",dist:"0.2km"}]
+  },
+  {id:18,name:"The London – Vinhomes Ocean Park 1",loc:"Dương Xá, Gia Lâm, Hà Nội",city:"hn",lat:21.0045,lng:105.9720,type:"cc",
+   icon:"🎡",color:"#2e8fff",price:5.0,priceUnit:"tỷ",priceM2:68,badges:["deal"],
+   aiScore:83,scoreCriteria:{liquidity:84,growth:84,developer:92,legal:88,amenity:84,progress:82},
+   investor:"Mitsubishi & Vingroup",floors:30,units:1700,sold:64,rating:4.3,reviewCount:178,
+   roiYield:5.9,priceGrowth:"+11.8%",
+   trend:[50,52,54,57,59,61,63,65,67,68],
+   reviews:[
+     {name:"Đoàn Thanh Bình",avatar:"👨",verified:true,stars:4,text:"Bàn giao từ 2026 sớm hơn các phân khu khác. Mitsubishi quản lý chất lượng tốt, thiết kế London Classic.",tags:["p:Bàn giao sớm","p:Chất lượng Nhật","p:Thiết kế London"]},
+     {name:"Nguyễn Thu Hằng",avatar:"👩",verified:true,stars:4,text:"Giá tốt nhất trong khu Ocean Park, dưới 70tr/m2. Phù hợp đầu tư dài hạn, cộng đồng lớn sẵn tiện ích.",tags:["p:Giá tốt nhất khu","p:Đầu tư dài hạn","p:Cộng đồng lớn"]}
+   ],
+   planning:[{name:"Metro số 8 (Cổ Nhuế–Dương Xá)",color:"#6ab4ff",year:"2027"},{name:"Cao tốc Hà Nội–Hải Phòng mới",color:"#a78bfa",year:"2028"},{name:"KĐT Gia Lâm thành quận",color:"#00c896",year:"2025"}],
+   amenities:[{icon:"🏥",name:"BV Gia Lâm",dist:"2.5km"},{icon:"🏫",name:"Vinschool",dist:"0.4km"},{icon:"🛒",name:"Vincom",dist:"0.5km"},{icon:"🌊",name:"Hồ Ocean Park",dist:"0.4km"},{icon:"⛳",name:"Golf Park",dist:"1.0km"},{icon:"🏊",name:"Bể bơi",dist:"0.3km"}]
+  },
+  {id:19,name:"Sun Feliza Suites",loc:"Xuân Thủy – Phạm Hùng, Cầu Giấy, Hà Nội",city:"hn",lat:21.0283,lng:105.7832,type:"cc",
+   icon:"☀️",color:"#f5c842",price:7.8,priceUnit:"tỷ",priceM2:92,badges:["hot","new"],
+   aiScore:80,scoreCriteria:{liquidity:82,growth:80,developer:82,legal:84,amenity:88,progress:75},
+   investor:"Sun Group",floors:36,units:520,sold:48,rating:4.2,reviewCount:94,
+   roiYield:4.5,priceGrowth:"+10.5%",
+   trend:[68,72,75,78,82,85,87,89,91,92],
+   reviews:[
+     {name:"Trần Quang Hưng",avatar:"👨",verified:true,stars:4,text:"Sun Group làm dự án rất chắc tay, thiết kế hiện đại. Vị trí ngã tư Xuân Thủy – Phạm Hùng – trung tâm của Cầu Giấy.",tags:["p:Vị trí trung tâm CG","p:CĐT Sun Group","p:Thiết kế hiện đại"]},
+     {name:"Lưu Thị Thanh",avatar:"👩",verified:false,stars:4,text:"Khu Cầu Giấy đông dân, dễ cho thuê. Gần ĐH Quốc Gia, nhiều chuyên gia nước ngoài thuê.",tags:["p:Dễ cho thuê","p:Gần ĐH Quốc Gia","p:Expat tiềm năng"]}
+   ],
+   planning:[{name:"Metro số 3 (Trôi–Nhổn–Ga Hà Nội)",color:"#6ab4ff",year:"Hoàn thành"},{name:"Metro số 7 (Mê Linh–Ngọc Hồi)",color:"#a78bfa",year:"2030"},{name:"Nâng cấp đường Xuân Thủy",color:"#00c896",year:"2025"}],
+   amenities:[{icon:"🏥",name:"BV Việt Đức",dist:"4.0km"},{icon:"🏫",name:"ĐH Quốc Gia Hà Nội",dist:"1.5km"},{icon:"🛒",name:"Aeon Mall Hà Đông",dist:"4.5km"},{icon:"🏋",name:"Gym",dist:"0.2km"},{icon:"☕",name:"Café phố Xuân Thủy",dist:"0.3km"},{icon:"🌳",name:"Công viên",dist:"0.5km"}]
+  },
+  {id:20,name:"FLC Premier Parc Đại Mỗ",loc:"Lê Quang Đạo, Đại Mỗ, Nam Từ Liêm, Hà Nội",city:"hn",lat:20.9878,lng:105.7698,type:"cc",
+   icon:"🌳",color:"#00c896",price:7.5,priceUnit:"tỷ",priceM2:92,badges:["new"],
+   aiScore:74,scoreCriteria:{liquidity:70,growth:76,developer:70,legal:78,amenity:80,progress:72},
+   investor:"FLC Group",floors:12,units:500,sold:40,rating:3.9,reviewCount:67,
+   roiYield:4.8,priceGrowth:"+8.0%",
+   trend:[68,70,72,74,76,78,80,83,88,92],
+   reviews:[
+     {name:"Chu Việt Cường",avatar:"👨",verified:false,stars:3,text:"FLC là thương hiệu có lịch sử phức tạp, cần kiểm tra kỹ pháp lý. Tuy nhiên dự án này tiến độ ổn, vị trí Đại Mỗ tốt.",tags:["n:FLC cần kiểm tra","p:Vị trí Đại Mỗ","p:Tiến độ ổn"]},
+     {name:"Hoàng Thị Lan",avatar:"👩",verified:true,stars:4,text:"Khu đất 65.000m2 rộng, biệt thự liền kề và căn hộ cùng hạ tầng. Môi trường sống xanh phía Tây.",tags:["p:Quy hoạch đẹp","p:Môi trường xanh","p:Đa dạng sản phẩm"]}
+   ],
+   planning:[{name:"Vành đai 4 Hà Nội",color:"#a78bfa",year:"2026"},{name:"Metro số 5 (Văn Cao–Hòa Lạc)",color:"#6ab4ff",year:"2028"},{name:"KĐT Tây Nam Hà Nội",color:"#00c896",year:"2027"}],
+   amenities:[{icon:"🏥",name:"BV 198",dist:"5.0km"},{icon:"🏫",name:"Trường THPT Nam Từ Liêm",dist:"1.5km"},{icon:"🛒",name:"Aeon Mall Hà Đông",dist:"3.5km"},{icon:"🌳",name:"Vườn sinh thái",dist:"0.2km"},{icon:"🏊",name:"Bể bơi",dist:"0.3km"},{icon:"⛳",name:"Golf",dist:"2.0km"}]
+  },
+  {id:21,name:"Vinhomes Ocean Park 3",loc:"Đông Anh, Hà Nội",city:"hn",lat:21.1245,lng:105.8790,type:"cc",
+   icon:"🌊",color:"#2e8fff",price:3.8,priceUnit:"tỷ",priceM2:55,badges:["new","deal"],
+   aiScore:83,scoreCriteria:{liquidity:80,growth:90,developer:95,legal:82,amenity:78,progress:72},
+   investor:"Vinhomes",floors:30,units:5000,sold:50,rating:4.3,reviewCount:145,
+   roiYield:6.2,priceGrowth:"+18.0%",
+   trend:[35,37,40,42,45,47,49,51,53,55],
+   reviews:[
+     {name:"Tô Văn Đức",avatar:"👨",verified:true,stars:4,text:"Đông Anh lên quận 2026 là cơ hội đầu tư vàng. Vinhomes Ocean Park 3 đón đầu, giá còn thấp, tiềm năng tăng rất mạnh.",tags:["p:Đông Anh lên quận","p:Giá còn thấp","p:Tiềm năng cao"]},
+     {name:"Phùng Thu Hà",avatar:"👩",verified:false,stars:4,text:"Cùng hệ sinh thái Vinhomes Ocean Park, chất lượng đảm bảo. Sân bay Nội Bài gần, cho thuê expat và phi công tiềm năng.",tags:["p:Gần Nội Bài","p:Expat tiềm năng","p:Hệ sinh thái Vinhomes"]}
+   ],
+   planning:[{name:"Đông Anh lên quận",color:"#f5c842",year:"2026"},{name:"Cầu Tứ Liên",color:"#6ab4ff",year:"2025"},{name:"Metro số 7 (Mê Linh–Ngọc Hồi)",color:"#a78bfa",year:"2030"}],
+   amenities:[{icon:"🏥",name:"BV Đa Khoa Đông Anh",dist:"3.0km"},{icon:"🏫",name:"Vinschool",dist:"0.4km"},{icon:"🛒",name:"Vincom",dist:"0.5km"},{icon:"✈️",name:"Sân bay Nội Bài",dist:"8.0km"},{icon:"🌊",name:"Hồ Ocean Park",dist:"0.5km"},{icon:"🌳",name:"Vườn xanh",dist:"0.1km"}]
+  },
+  {id:22,name:"Lumi Hanoi",loc:"Tây Mỗ, Nam Từ Liêm, Hà Nội",city:"hn",lat:20.9863,lng:105.7732,type:"cc",
+   icon:"💡",color:"#a78bfa",price:5.2,priceUnit:"tỷ",priceM2:72,badges:["hot"],
+   aiScore:85,scoreCriteria:{liquidity:86,growth:84,developer:88,legal:88,amenity:82,progress:88},
+   investor:"CapitaLand Development",floors:35,units:1300,sold:82,rating:4.5,reviewCount:223,
+   roiYield:5.2,priceGrowth:"+11.5%",
+   trend:[52,55,58,61,64,67,69,70,71,72],
+   reviews:[
+     {name:"Phan Văn Hưng",avatar:"👨",verified:true,stars:5,text:"Lumi Hanoi đã bàn giao, chất lượng xây dựng CapitaLand rất tốt. Khu dân cư đông, tiện ích hoàn thiện, sinh sống rất thoải mái.",tags:["p:Đã bàn giao","p:Chất lượng tốt","p:Cộng đồng văn minh"]},
+     {name:"Trần Thanh Mai",avatar:"👩",verified:true,stars:4,text:"Đã mua đầu tư từ 2022, hiện tăng giá tốt 25%+. CapitaLand quản lý ổn, cho thuê dễ, yield 5%/năm.",tags:["p:Tăng giá tốt","p:Quản lý tốt","p:Yield ổn định"]}
+   ],
+   planning:[{name:"Metro số 5 (Văn Cao–Hòa Lạc)",color:"#6ab4ff",year:"2028"},{name:"Vành đai 4",color:"#a78bfa",year:"2026"},{name:"KĐT Tây Nam Hà Nội mở rộng",color:"#f5c842",year:"2027"}],
+   amenities:[{icon:"🏥",name:"BV Nhi TW",dist:"5.0km"},{icon:"🏫",name:"Vinschool",dist:"0.5km"},{icon:"🛒",name:"Aeon Mall",dist:"3.0km"},{icon:"🏋",name:"Fitness Center",dist:"0.2km"},{icon:"🌳",name:"Vườn sinh thái",dist:"0.3km"},{icon:"☕",name:"Cafe",dist:"0.2km"}]
+  },
+  {id:23,name:"Galia Hanoi",loc:"Dương Nội, Hà Đông, Hà Nội",city:"hn",lat:20.9742,lng:105.7645,type:"cc",
+   icon:"🌺",color:"#ff9500",price:3.6,priceUnit:"tỷ",priceM2:52,badges:["deal"],
+   aiScore:76,scoreCriteria:{liquidity:72,growth:78,developer:80,legal:78,amenity:74,progress:78},
+   investor:"Tân Á Đại Thành",floors:25,units:900,sold:55,rating:4.1,reviewCount:103,
+   roiYield:5.5,priceGrowth:"+8.5%",
+   trend:[38,40,42,44,46,48,49,50,51,52],
+   reviews:[
+     {name:"Nguyễn Văn Khánh",avatar:"👨",verified:true,stars:4,text:"Tân Á Đại Thành uy tín trong lĩnh vực vật liệu xây dựng, lần đầu làm BĐS nhưng chất lượng ổn. Giá phân khúc tầm trung, phù hợp.",tags:["p:Giá tầm trung","p:CĐT uy tín lĩnh vực khác","p:Chất lượng ổn"]},
+     {name:"Vũ Thị Minh",avatar:"👩",verified:false,stars:3,text:"Khu Hà Đông thanh khoản trung bình. Đầu tư cần kiên nhẫn dài hạn. Ở thực thì tốt, giá phải chăng.",tags:["n:Thanh khoản trung bình","p:Ở thực tốt","p:Giá phải chăng"]}
+   ],
+   planning:[{name:"Vành đai 4 Hà Nội",color:"#a78bfa",year:"2026"},{name:"Metro số 2A (Cát Linh–Hà Đông) mở rộng",color:"#6ab4ff",year:"2028"},{name:"KĐT Dương Nội phát triển",color:"#00c896",year:"2026"}],
+   amenities:[{icon:"🏥",name:"BV Hà Đông",dist:"3.5km"},{icon:"🏫",name:"Trường Tiểu học",dist:"0.5km"},{icon:"🛒",name:"Aeon Mall Hà Đông",dist:"2.5km"},{icon:"🌳",name:"Công viên",dist:"0.4km"},{icon:"🏊",name:"Bể bơi",dist:"0.3km"},{icon:"⛽",name:"Xăng dầu",dist:"0.3km"}]
+  },
+  {id:24,name:"HD Mon City Mỹ Đình",loc:"Mỹ Đình, Nam Từ Liêm, Hà Nội",city:"hn",lat:21.0198,lng:105.7783,type:"cc",
+   icon:"🏆",color:"#f5c842",price:6.5,priceUnit:"tỷ",priceM2:88,badges:["hot"],
+   aiScore:81,scoreCriteria:{liquidity:84,growth:80,developer:82,legal:84,amenity:86,progress:90},
+   investor:"HD Mon Holdings",floors:38,units:1200,sold:78,rating:4.4,reviewCount:186,
+   roiYield:5.0,priceGrowth:"+9.5%",
+   trend:[65,68,70,73,76,79,82,84,86,88],
+   reviews:[
+     {name:"Đào Ngọc Sơn",avatar:"👨",verified:true,stars:5,text:"HD Mon City đã hoàn thiện, bàn giao chất lượng cao. Khu Mỹ Đình trung tâm tài chính – thể thao Hà Nội, vị trí không thể tốt hơn.",tags:["p:Đã hoàn thiện","p:Trung tâm Mỹ Đình","p:Chất lượng cao"]},
+     {name:"Nguyễn Thị Phương",avatar:"👩",verified:true,stars:4,text:"Cho thuê được ngay, khách chủ yếu là dân văn phòng Mỹ Đình và expat. Yield 5% đều đặn.",tags:["p:Dễ cho thuê","p:Expat","p:Yield ổn định"]}
+   ],
+   planning:[{name:"Metro số 5 (Văn Cao–Hòa Lạc)",color:"#6ab4ff",year:"2028"},{name:"Sân Mỹ Đình nâng cấp AFF 2026",color:"#f5c842",year:"2026"},{name:"KĐT Mỹ Đình 2 phát triển",color:"#00c896",year:"2027"}],
+   amenities:[{icon:"🏥",name:"BV Vinmec",dist:"2.5km"},{icon:"🏫",name:"Trường quốc tế",dist:"1.0km"},{icon:"🛒",name:"Aeon Mall",dist:"1.5km"},{icon:"⚽",name:"Sân vận động Mỹ Đình",dist:"0.5km"},{icon:"🏋",name:"Gym",dist:"0.2km"},{icon:"☕",name:"Coffee",dist:"0.1km"}]
+  },
+  {id:25,name:"Imperia Smart City",loc:"Tây Mỗ, Nam Từ Liêm, Hà Nội",city:"hn",lat:20.9932,lng:105.7668,type:"cc",
+   icon:"🌐",color:"#2e8fff",price:3.8,priceUnit:"tỷ",priceM2:58,badges:["deal"],
+   aiScore:80,scoreCriteria:{liquidity:78,growth:82,developer:84,legal:86,amenity:80,progress:82},
+   investor:"MHD – Him Lam Land",floors:30,units:2400,sold:74,rating:4.3,reviewCount:198,
+   roiYield:5.4,priceGrowth:"+9.0%",
+   trend:[40,43,46,48,50,52,54,56,57,58],
+   reviews:[
+     {name:"Lê Quốc Bảo",avatar:"👨",verified:true,stars:4,text:"Him Lam Land uy tín lâu năm. Imperia Smart City thiết kế xanh, tiện ích đầy đủ, pháp lý hoàn chỉnh sổ đỏ lâu dài.",tags:["p:Him Lam uy tín","p:Sổ đỏ lâu dài","p:Thiết kế xanh"]},
+     {name:"Trần Thị Bích",avatar:"👩",verified:false,stars:4,text:"Giá hợp lý cho phân khúc khá tại khu Tây Nam. Đã bàn giao, cư dân đông, tiện ích xung quanh phong phú.",tags:["p:Giá hợp lý","p:Đã bàn giao","p:Tiện ích phong phú"]}
+   ],
+   planning:[{name:"Vành đai 4",color:"#a78bfa",year:"2026"},{name:"Metro số 5 (Văn Cao–Hòa Lạc)",color:"#6ab4ff",year:"2028"},{name:"Khu TT thể thao Mỹ Đình mở rộng",color:"#f5c842",year:"2027"}],
+   amenities:[{icon:"🏥",name:"BV 19-8",dist:"4.0km"},{icon:"🏫",name:"Vinschool",dist:"0.8km"},{icon:"🛒",name:"Aeon Mall Hà Đông",dist:"3.0km"},{icon:"🌳",name:"Công viên xanh 5ha",dist:"0.2km"},{icon:"🏊",name:"Hồ bơi",dist:"0.3km"},{icon:"🏋",name:"Gym Club",dist:"0.2km"}]
+  },
+  {id:26,name:"Taisei Square Hà Nội",loc:"Tây Hồ Tây, Bắc Từ Liêm, Hà Nội",city:"hn",lat:21.0601,lng:105.7988,type:"cc",
+   icon:"🗾",color:"#ff4d6d",price:8.5,priceUnit:"tỷ",priceM2:98,badges:["hot","new"],
+   aiScore:84,scoreCriteria:{liquidity:82,growth:85,developer:90,legal:86,amenity:84,progress:80},
+   investor:"Taisei (Nhật Bản)",floors:40,units:800,sold:55,rating:4.5,reviewCount:115,
+   roiYield:4.6,priceGrowth:"+13.0%",
+   trend:[72,75,78,82,85,88,90,93,96,98],
+   reviews:[
+     {name:"Phạm Anh Tuấn",avatar:"👨",verified:true,stars:5,text:"Taisei là tập đoàn xây dựng số 1 Nhật Bản, chất lượng chuẩn Nhật không cần bàn. Tây Hồ Tây đang bùng nổ phát triển.",tags:["p:Chuẩn Nhật Bản","p:Tây Hồ Tây phát triển","p:Chất lượng đỉnh"]},
+     {name:"Yamamoto Kenji",avatar:"🧑",verified:true,stars:5,text:"Great project by Taisei. Japanese quality, prime location near embassies and Westlake. Perfect for Japanese expats.",tags:["p:Japanese quality","p:Embassy district","p:Expat-friendly"]}
+   ],
+   planning:[{name:"Tây Hồ Tây phát triển đô thị",color:"#00c896",year:"2026"},{name:"Metro số 2 (Nội Bài–Nam Thăng Long)",color:"#6ab4ff",year:"2028"},{name:"Cầu Nhật Tân kết nối mở rộng",color:"#a78bfa",year:"2025"}],
+   amenities:[{icon:"🏥",name:"BV Tâm Anh",dist:"2.5km"},{icon:"🏫",name:"Trường Nhật Bản Hà Nội",dist:"3.0km"},{icon:"🛒",name:"Lotte Mall",dist:"2.0km"},{icon:"🍣",name:"Nhà hàng Nhật",dist:"0.5km"},{icon:"🌊",name:"Hồ Tây",dist:"2.0km"},{icon:"🏊",name:"Bể bơi",dist:"0.2km"}]
+  },
+  {id:27,name:"Starlake Tây Hồ Tây",loc:"Tây Hồ Tây, Bắc Từ Liêm, Hà Nội",city:"hn",lat:21.0568,lng:105.7952,type:"cc",
+   icon:"⭐",color:"#00c896",price:7.2,priceUnit:"tỷ",priceM2:85,badges:["hot"],
+   aiScore:82,scoreCriteria:{liquidity:80,growth:84,developer:86,legal:88,amenity:86,progress:80},
+   investor:"UDIC & Daewoo E&C",floors:36,units:1600,sold:65,rating:4.4,reviewCount:167,
+   roiYield:4.8,priceGrowth:"+11.0%",
+   trend:[62,65,68,72,74,77,80,82,83,85],
+   reviews:[
+     {name:"Bùi Thanh Hà",avatar:"👩",verified:true,stars:4,text:"Liên doanh Việt–Hàn UDIC–Daewoo, thiết kế kiến trúc ấn tượng. Khu Tây Hồ Tây ngày càng phát triển, nhiều đại sứ quán và văn phòng.",tags:["p:Thiết kế ấn tượng","p:Khu ngoại giao","p:UDIC uy tín"]},
+     {name:"Nguyễn Minh Khoa",avatar:"🧔",verified:true,stars:4,text:"View hồ Phú Xá đẹp. Khu dân cư cao cấp, an ninh 24/7. Phù hợp ở thực và đầu tư cho thuê hạng sang.",tags:["p:View hồ đẹp","p:An ninh tốt","p:Hạng sang"]}
+   ],
+   planning:[{name:"Khu đô thị Tây Hồ Tây hoàn thiện",color:"#00c896",year:"2026"},{name:"Metro số 2 (Nội Bài–Nam Thăng Long)",color:"#6ab4ff",year:"2028"},{name:"Cầu Tứ Liên",color:"#f5c842",year:"2025"}],
+   amenities:[{icon:"🏥",name:"BV Tâm Anh",dist:"3.0km"},{icon:"🏫",name:"UNIS Hà Nội",dist:"1.5km"},{icon:"🛒",name:"Lotte Mall",dist:"2.5km"},{icon:"⛳",name:"Golf Club",dist:"1.0km"},{icon:"🌳",name:"Hồ Phú Xá",dist:"0.3km"},{icon:"🏊",name:"Bể bơi Olympic",dist:"0.2km"}]
+  },
+  {id:28,name:"Vinhomes Riverside",loc:"Long Biên, Hà Nội",city:"hn",lat:21.0523,lng:105.8862,type:"biet-thu",
+   icon:"🏡",color:"#00c896",price:15.0,priceUnit:"tỷ",priceM2:42,badges:["deal"],
+   aiScore:88,scoreCriteria:{liquidity:85,growth:82,developer:95,legal:95,amenity:92,progress:98},
+   investor:"Vinhomes",floors:3,units:2400,sold:95,rating:4.8,reviewCount:568,
+   roiYield:4.0,priceGrowth:"+8.5%",
+   trend:[30,32,33,34,36,38,39,40,41,42],
+   reviews:[
+     {name:"Hoàng Văn Khoa",avatar:"👨",verified:true,stars:5,text:"Vinhomes Riverside là khu biệt thự đẳng cấp nhất Hà Nội, pháp lý hoàn chỉnh, đã ở 5 năm. Cộng đồng văn minh, an ninh tuyệt vời.",tags:["p:Đẳng cấp nhất HN","p:Pháp lý hoàn chỉnh","p:Cộng đồng tốt"]},
+     {name:"Phạm Thị Ngọc",avatar:"👩",verified:true,stars:5,text:"Biệt thự view sông Hồng tuyệt đẹp, không khí trong lành. Giá trị bất động sản tăng đều mỗi năm, an tâm đầu tư dài hạn.",tags:["p:View sông Hồng","p:Không khí trong lành","p:Tăng giá đều"]}
+   ],
+   planning:[{name:"Cầu Trần Hưng Đạo",color:"#6ab4ff",year:"2026"},{name:"Metro số 1 (Ngọc Hồi–Yên Viên)",color:"#a78bfa",year:"2027"},{name:"Long Biên lên quận đô thị",color:"#f5c842",year:"2026"}],
+   amenities:[{icon:"🏥",name:"Vinmec Times City",dist:"3.5km"},{icon:"🏫",name:"Vinschool",dist:"0.5km"},{icon:"🛒",name:"Vincom Long Biên",dist:"1.0km"},{icon:"⛳",name:"Golf 18 lỗ",dist:"0.5km"},{icon:"🌳",name:"Vườn Nhật 3ha",dist:"0.2km"},{icon:"🚴",name:"Xe đạp ven sông",dist:"0.1km"}]
+  },
+  {id:29,name:"Hà Nội Melody Residences",loc:"Tây Nam Linh Đàm, Hoàng Mai, Hà Nội",city:"hn",lat:20.9645,lng:105.8331,type:"cc",
+   icon:"🎵",color:"#a78bfa",price:2.8,priceUnit:"tỷ",priceM2:42,badges:["deal"],
+   aiScore:75,scoreCriteria:{liquidity:76,growth:74,developer:72,legal:78,amenity:76,progress:84},
+   investor:"Hanoi Invest",floors:20,units:1560,sold:68,rating:4.0,reviewCount:143,
+   roiYield:6.2,priceGrowth:"+7.5%",
+   trend:[30,32,33,35,37,38,39,40,41,42],
+   reviews:[
+     {name:"Đặng Văn Thắng",avatar:"👨",verified:true,stars:4,text:"Khu Linh Đàm đông dân, tiện ích xung quanh cực tốt. Giá tầm trung dưới 3 tỷ hiếm tại Hà Nội, yield cho thuê 6%+.",tags:["p:Giá dưới 3 tỷ","p:Yield cao","p:Tiện ích Linh Đàm"]},
+     {name:"Ngô Thị Hương",avatar:"👩",verified:false,stars:3,text:"Khu cũ, hạ tầng đường xá hơi xuống cấp. Nhưng giá tốt nhất thị trường Hà Nội, phù hợp người mua để ở.",tags:["n:Hạ tầng cũ","p:Giá tốt nhất","p:Phù hợp ở thực"]}
+   ],
+   planning:[{name:"Nâng cấp đường Linh Đàm",color:"#a78bfa",year:"2025"},{name:"Metro số 1 mở rộng Linh Đàm",color:"#6ab4ff",year:"2029"},{name:"KĐT mới Hoàng Mai",color:"#00c896",year:"2027"}],
+   amenities:[{icon:"🏥",name:"BV Bạch Mai",dist:"3.0km"},{icon:"🏫",name:"Trường THCS",dist:"0.4km"},{icon:"🛒",name:"Big C Thăng Long",dist:"2.5km"},{icon:"🌳",name:"Hồ Linh Đàm",dist:"0.5km"},{icon:"🏊",name:"Bể bơi",dist:"0.4km"},{icon:"☕",name:"Cafe Linh Đàm",dist:"0.2km"}]
+  },
+  {id:30,name:"KDT Tây Hồ Tây – Eurowindow",loc:"Tây Hồ Tây, Bắc Từ Liêm, Hà Nội",city:"hn",lat:21.0534,lng:105.7920,type:"cc",
+   icon:"🏰",color:"#ff9500",price:5.8,priceUnit:"tỷ",priceM2:76,badges:["new"],
+   aiScore:78,scoreCriteria:{liquidity:76,growth:82,developer:76,legal:82,amenity:80,progress:74},
+   investor:"Eurowindow Holding",floors:28,units:720,sold:52,rating:4.1,reviewCount:88,
+   roiYield:4.9,priceGrowth:"+10.0%",
+   trend:[55,58,61,64,66,69,71,73,75,76],
+   reviews:[
+     {name:"Nguyễn Duy Khánh",avatar:"👨",verified:false,stars:4,text:"Eurowindow chuyên về cửa sổ nhưng kinh nghiệm làm BĐS tốt. KDT Tây Hồ Tây hưởng lợi từ quy hoạch khu ngoại giao lớn.",tags:["p:Khu ngoại giao","p:Quy hoạch tốt","p:Hưởng lợi hạ tầng"]},
+     {name:"Vương Thị Liên",avatar:"👩",verified:true,stars:4,text:"Giá hợp lý cho vị trí Tây Hồ Tây. Thiết kế châu Âu sạch sẽ, tiện ích đầy đủ, an ninh tốt.",tags:["p:Giá hợp lý","p:An ninh tốt","p:Thiết kế Châu Âu"]}
+   ],
+   planning:[{name:"Tây Hồ Tây phát triển",color:"#00c896",year:"2026"},{name:"Cầu Tứ Liên",color:"#6ab4ff",year:"2025"},{name:"Metro số 2",color:"#a78bfa",year:"2028"}],
+   amenities:[{icon:"🏥",name:"BV Tâm Anh",dist:"3.0km"},{icon:"🏫",name:"Trường QT",dist:"2.0km"},{icon:"🛒",name:"Lotte Mall",dist:"2.8km"},{icon:"🌊",name:"Hồ Tây",dist:"2.5km"},{icon:"🏊",name:"Bể bơi",dist:"0.3km"},{icon:"🌳",name:"Hồ Phú Xá",dist:"0.5km"}]
+  },
+  {id:31,name:"Vinhomes Cổ Loa",loc:"Đông Anh, Hà Nội",city:"hn",lat:21.1118,lng:105.8653,type:"cc",
+   icon:"🏯",color:"#f5c842",price:4.5,priceUnit:"tỷ",priceM2:62,badges:["new","hot"],
+   aiScore:85,scoreCriteria:{liquidity:82,growth:92,developer:95,legal:84,amenity:80,progress:68},
+   investor:"Vinhomes",floors:32,units:6000,sold:42,rating:4.4,reviewCount:112,
+   roiYield:6.0,priceGrowth:"+20.0%",
+   trend:[38,41,44,47,50,53,55,58,60,62],
+   reviews:[
+     {name:"Đinh Quang Hải",avatar:"👨",verified:true,stars:5,text:"Siêu đại đô thị tại Đông Anh, nơi Vinhomes đang xây dựng thành phố trong thành phố. Giá thấp nhất trong hệ sinh thái Vinhomes Hà Nội, tiềm năng x2.",tags:["p:Siêu đại đô thị","p:Giá thấp nhất Vinhomes","p:Tiềm năng x2"]},
+     {name:"Mai Thị Loan",avatar:"👩",verified:false,stars:4,text:"Đông Anh lên quận, sân golf, trung tâm logistics, sân khấu thực cảnh... tất cả đang hình thành. Mua sớm thì lợi nhất.",tags:["p:Đông Anh phát triển","p:Nhiều tiện ích mới","p:Mua sớm lợi"]}
+   ],
+   planning:[{name:"Cầu Tứ Liên",color:"#6ab4ff",year:"2025"},{name:"Đông Anh lên quận",color:"#f5c842",year:"2026"},{name:"Sân khấu thực cảnh Cổ Loa",color:"#00c896",year:"2026"}],
+   amenities:[{icon:"🏰",name:"Thành Cổ Loa",dist:"2.0km"},{icon:"🏥",name:"BV Đa Khoa Đông Anh",dist:"4.0km"},{icon:"🏫",name:"Vinschool",dist:"0.5km"},{icon:"🛒",name:"Vincom",dist:"0.6km"},{icon:"✈️",name:"Sân bay Nội Bài",dist:"10.0km"},{icon:"🌳",name:"Công viên Cổ Loa",dist:"1.5km"}]
+  },
+  {id:32,name:"Hanoi Paragon",loc:"Dịch Vọng Hậu, Cầu Giấy, Hà Nội",city:"hn",lat:21.0312,lng:105.8021,type:"cc",
+   icon:"💠",color:"#2e8fff",price:5.5,priceUnit:"tỷ",priceM2:78,badges:["hot"],
+   aiScore:79,scoreCriteria:{liquidity:80,growth:78,developer:76,legal:82,amenity:90,progress:85},
+   investor:"Gamuda Land",floors:35,units:680,sold:72,rating:4.3,reviewCount:145,
+   roiYield:4.8,priceGrowth:"+9.2%",
+   trend:[58,60,63,66,69,71,73,75,77,78],
+   reviews:[
+     {name:"Nguyễn Trung Kiên",avatar:"👨",verified:true,stars:4,text:"Gamuda Land Malaysia – kinh nghiệm làm đô thị xanh hàng đầu. Hanoi Paragon thiết kế Tropical Modern rất đẹp, không khí xanh mát.",tags:["p:Gamuda Land uy tín","p:Thiết kế Tropical","p:Xanh mát"]},
+     {name:"Trần Thị Kim Yến",avatar:"👩",verified:true,stars:4,text:"Gần ĐH Quốc Gia, dân trí cao, an ninh tốt. Tiện ích Cầu Giấy phong phú, cho thuê chuyên gia, giảng viên rất dễ.",tags:["p:Gần ĐH QG","p:Cho thuê dễ","p:An ninh tốt"]}
+   ],
+   planning:[{name:"Metro số 3 (Trôi–Nhổn–Ga Hà Nội)",color:"#6ab4ff",year:"Hoàn thành"},{name:"Cầu Giấy mở rộng",color:"#a78bfa",year:"2026"},{name:"Tuyến BRT Kim Mã–Hòa Lạc",color:"#f5c842",year:"2026"}],
+   amenities:[{icon:"🏥",name:"BV Hữu Nghị",dist:"2.0km"},{icon:"🏫",name:"ĐH Quốc Gia",dist:"1.5km"},{icon:"🛒",name:"Aeon Mall",dist:"2.5km"},{icon:"🌳",name:"Vườn xanh nội khu",dist:"0.1km"},{icon:"🏊",name:"Bể bơi",dist:"0.2km"},{icon:"🎯",name:"Câu lạc bộ thể thao",dist:"0.3km"}]
+  },
+  {id:33,name:"Sky Oasis Ecopark",loc:"Văn Giang, Hưng Yên (giáp Hà Nội)",city:"hn",lat:20.9523,lng:105.9012,type:"cc",
+   icon:"🌈",color:"#00c896",price:3.2,priceUnit:"tỷ",priceM2:48,badges:["deal","new"],
+   aiScore:80,scoreCriteria:{liquidity:74,growth:84,developer:88,legal:90,amenity:90,progress:82},
+   investor:"Ecopark",floors:22,units:3000,sold:58,rating:4.5,reviewCount:234,
+   roiYield:5.8,priceGrowth:"+10.5%",
+   trend:[33,35,37,39,41,43,44,46,47,48],
+   reviews:[
+     {name:"Vũ Ngọc Nam",avatar:"👨",verified:true,stars:5,text:"Ecopark làm dự án xuất sắc, môi trường xanh nhất vùng Hà Nội. Sky Oasis view siêu đẹp, cộng đồng văn minh, an toàn cho gia đình.",tags:["p:Môi trường xanh nhất","p:Cộng đồng văn minh","p:An toàn cho trẻ"]},
+     {name:"Phạm Minh Hằng",avatar:"👩",verified:true,stars:5,text:"Pháp lý Ecopark cực kỳ hoàn thiện, sổ đỏ lâu dài không tranh chấp. Đã mua 3 căn, mỗi căn tăng 30% sau 3 năm.",tags:["p:Sổ đỏ hoàn chỉnh","p:Tăng giá mạnh","p:Pháp lý an toàn"]}
+   ],
+   planning:[{name:"Vành đai 4 Hà Nội",color:"#a78bfa",year:"2026"},{name:"Cầu Tứ Liên",color:"#6ab4ff",year:"2025"},{name:"KĐT Ecopark mở rộng",color:"#00c896",year:"2027"}],
+   amenities:[{icon:"🏥",name:"BV Ecopark",dist:"0.5km"},{icon:"🏫",name:"TH School Ecopark",dist:"0.4km"},{icon:"🛒",name:"Ecomart",dist:"0.3km"},{icon:"🌳",name:"50ha cây xanh",dist:"0.1km"},{icon:"⛳",name:"Golf Course",dist:"1.5km"},{icon:"🎭",name:"Nhà hát Ecopark",dist:"0.8km"}]
+  },
+  {id:34,name:"Trấn Quốc Residence",loc:"Hoàn Kiếm, Hà Nội",city:"hn",lat:21.0365,lng:105.8435,type:"cc",
+   icon:"🏛",color:"#f5c842",price:22.0,priceUnit:"tỷ",priceM2:245,badges:["hot"],
+   aiScore:82,scoreCriteria:{liquidity:72,growth:78,developer:80,legal:88,amenity:98,progress:90},
+   investor:"BRG Group",floors:25,units:120,sold:80,rating:4.7,reviewCount:78,
+   roiYield:2.8,priceGrowth:"+8.0%",
+   trend:[185,195,205,215,220,225,230,235,240,245],
+   reviews:[
+     {name:"Nguyễn Mạnh Hùng",avatar:"👨",verified:true,stars:5,text:"Đây là penthouse và căn hộ đắt nhất Hà Nội, view hồ Hoàn Kiếm 180 độ. Hiếm có không 2, tài sản tích trữ của giới siêu giàu.",tags:["p:View hồ Hoàn Kiếm","p:Đắt nhất Hà Nội","p:Tài sản tích trữ"]},
+     {name:"John Williams",avatar:"🧑",verified:true,stars:5,text:"Absolutely stunning views of Hoan Kiem Lake. The most exclusive address in Hanoi. Worth every penny for the location alone.",tags:["p:Best view Hanoi","p:Most exclusive","p:Prime location"]}
+   ],
+   planning:[{name:"Phát triển du lịch hồ Hoàn Kiếm",color:"#00c896",year:"2025"},{name:"Phố đi bộ mở rộng",color:"#f5c842",year:"2025"},{name:"Metro số 1 ga Hoàn Kiếm",color:"#6ab4ff",year:"2027"}],
+   amenities:[{icon:"🌊",name:"Hồ Hoàn Kiếm",dist:"0.1km"},{icon:"🏛",name:"Tháp Rùa",dist:"0.2km"},{icon:"🍽",name:"Nhà hàng cao cấp",dist:"0.1km"},{icon:"🏥",name:"BV Việt Đức",dist:"1.5km"},{icon:"🏫",name:"ĐH Kinh tế QD",dist:"2.0km"},{icon:"🎭",name:"Nhà hát Lớn",dist:"0.8km"}]
+  },
+  {id:35,name:"Tổ hợp Times City",loc:"Hai Bà Trưng, Hà Nội",city:"hn",lat:20.9921,lng:105.8547,type:"cc",
+   icon:"⏰",color:"#ff4d6d",price:4.8,priceUnit:"tỷ",priceM2:72,badges:["hot"],
+   aiScore:86,scoreCriteria:{liquidity:88,growth:80,developer:95,legal:92,amenity:92,progress:98},
+   investor:"Vinhomes",floors:35,units:3500,sold:95,rating:4.6,reviewCount:487,
+   roiYield:4.5,priceGrowth:"+7.8%",
+   trend:[55,58,60,62,64,66,68,70,71,72],
+   reviews:[
+     {name:"Lê Văn Thành",avatar:"👨",verified:true,stars:5,text:"Times City đã hoàn thiện nhiều năm, pháp lý hoàn hảo, sổ đỏ lâu dài. Vinmec, Vinschool, Vincom tại chỗ – không cần ra ngoài.",tags:["p:Hệ sinh thái hoàn hảo","p:Sổ đỏ lâu dài","p:Vinmec tại chỗ"]},
+     {name:"Nguyễn Phương Linh",avatar:"👩",verified:true,stars:5,text:"Giá trị tài sản tăng ổn định, cho thuê 15-20tr/tháng dễ dàng. Khu dân cư cao cấp, an ninh nghiêm ngặt.",tags:["p:Cho thuê dễ","p:Tăng giá ổn định","p:An ninh nghiêm"]}
+   ],
+   planning:[{name:"Metro số 1 (Ngọc Hồi–Yên Viên)",color:"#6ab4ff",year:"2027"},{name:"Cải tạo khu Hai Bà Trưng",color:"#a78bfa",year:"2026"},{name:"Cầu Vĩnh Tuy 2 hoàn thành",color:"#f5c842",year:"Hoàn thành"}],
+   amenities:[{icon:"🏥",name:"Vinmec Times City",dist:"0.2km"},{icon:"🏫",name:"Vinschool",dist:"0.3km"},{icon:"🛒",name:"Vincom Mega Mall Times City",dist:"0.1km"},{icon:"🎡",name:"VinKE",dist:"0.2km"},{icon:"🏊",name:"Aqua Park",dist:"0.3km"},{icon:"🌳",name:"Công viên",dist:"0.2km"}]
+  },
+  {id:36,name:"Vinhomes Metropolis",loc:"Liễu Giai, Ba Đình, Hà Nội",city:"hn",lat:21.0312,lng:105.8142,type:"cc",
+   icon:"🌃",color:"#2e8fff",price:10.5,priceUnit:"tỷ",priceM2:135,badges:["hot"],
+   aiScore:89,scoreCriteria:{liquidity:88,growth:84,developer:95,legal:95,amenity:95,progress:98},
+   investor:"Vinhomes",floors:45,units:1200,sold:90,rating:4.7,reviewCount:342,
+   roiYield:4.0,priceGrowth:"+9.5%",
+   trend:[105,110,112,115,118,120,123,126,130,135],
+   reviews:[
+     {name:"Phạm Thế Anh",avatar:"👨",verified:true,stars:5,text:"Đây là đỉnh cao của Vinhomes tại Hà Nội. Vị trí trung tâm Ba Đình, gần Lăng Bác, Thủ tướng phủ. Cư dân đẳng cấp, an ninh A+.",tags:["p:Vị trí trung tâm nhất","p:Đẳng cấp nhất","p:An ninh A+"]},
+     {name:"Christine Dupont",avatar:"👩",verified:true,stars:5,text:"Excellent location near French Embassy and government district. Best serviced apartments in Hanoi.",tags:["p:Embassy area","p:Hạng sang","p:Expat top choice"]}
+   ],
+   planning:[{name:"Phát triển Ba Đình trung tâm hành chính",color:"#f5c842",year:"2026"},{name:"Metro số 3 (Trôi–Nhổn) ga Ba Đình",color:"#6ab4ff",year:"Hoàn thành"},{name:"Bảo tàng Hà Nội nâng cấp",color:"#00c896",year:"2025"}],
+   amenities:[{icon:"🏥",name:"BV 108",dist:"2.0km"},{icon:"🏫",name:"Trường Chu Văn An",dist:"1.5km"},{icon:"🛒",name:"Lotte Center",dist:"0.3km"},{icon:"🍽",name:"Nhà hàng Intercontinental",dist:"0.5km"},{icon:"🌳",name:"Công viên Bách Thảo",dist:"0.8km"},{icon:"⛩",name:"Lăng Chủ tịch HCM",dist:"1.5km"}]
+  },
+  {id:37,name:"Goldmark City",loc:"Hồ Tùng Mậu, Bắc Từ Liêm, Hà Nội",city:"hn",lat:21.0445,lng:105.7895,type:"cc",
+   icon:"🥇",color:"#f5c842",price:3.5,priceUnit:"tỷ",priceM2:52,badges:["deal"],
+   aiScore:77,scoreCriteria:{liquidity:78,growth:76,developer:74,legal:80,amenity:80,progress:92},
+   investor:"TNR Holdings",floors:30,units:2600,sold:85,rating:4.1,reviewCount:267,
+   roiYield:5.5,priceGrowth:"+7.5%",
+   trend:[38,40,42,44,45,47,48,49,50,52],
+   reviews:[
+     {name:"Trần Ngọc Hà",avatar:"👩",verified:true,stars:4,text:"Goldmark City đã hoàn thiện, cư dân đông, tiện ích ổn. Giá thứ cấp tốt, dưới 4 tỷ tại Bắc Từ Liêm hiếm.",tags:["p:Đã hoàn thiện","p:Giá tốt","p:Cư dân đông"]},
+     {name:"Lê Thanh Tùng",avatar:"🧔",verified:false,stars:3,text:"TNR Holdings có lịch sử một số dự án chậm nhưng Goldmark City đã OK. Khu vực Hồ Tùng Mậu đang phát triển.",tags:["n:CĐT lịch sử phức tạp","p:Khu đang phát triển","p:Đã bàn giao OK"]}
+   ],
+   planning:[{name:"Metro số 3 (Trôi–Nhổn) ga gần đây",color:"#6ab4ff",year:"Hoàn thành"},{name:"Nâng cấp Hồ Tùng Mậu",color:"#a78bfa",year:"2026"},{name:"Khu đô thị Bắc Từ Liêm phát triển",color:"#00c896",year:"2027"}],
+   amenities:[{icon:"🏥",name:"BV Bắc Từ Liêm",dist:"3.0km"},{icon:"🏫",name:"Trường THCS Bắc Từ Liêm",dist:"0.5km"},{icon:"🛒",name:"Vincom",dist:"1.5km"},{icon:"🏋",name:"Gym Park",dist:"0.2km"},{icon:"🌳",name:"Công viên",dist:"0.3km"},{icon:"☕",name:"Cafe",dist:"0.1km"}]
+  },
+  {id:38,name:"Vinhomes Smart City – The Miami",loc:"Tây Mỗ, Nam Từ Liêm, Hà Nội",city:"hn",lat:20.9965,lng:105.7705,type:"cc",
+   icon:"🌴",color:"#00c896",price:3.5,priceUnit:"tỷ",priceM2:54,badges:["deal","hot"],
+   aiScore:84,scoreCriteria:{liquidity:85,growth:82,developer:95,legal:90,amenity:86,progress:90},
+   investor:"Vinhomes",floors:30,units:2200,sold:88,rating:4.4,reviewCount:312,
+   roiYield:5.5,priceGrowth:"+10.0%",
+   trend:[38,40,43,46,48,50,52,53,53,54],
+   reviews:[
+     {name:"Nguyễn Văn Nam",avatar:"👨",verified:true,stars:5,text:"The Miami đã hoàn thiện bàn giao, chất lượng Vinhomes xuất sắc. Hệ thống tiện ích Smart City đầy đủ nhất Hà Nội, sinh sống tuyệt vời.",tags:["p:Đã bàn giao","p:Chất lượng Vinhomes","p:Tiện ích đầy đủ nhất"]},
+     {name:"Đỗ Thị Thu",avatar:"👩",verified:true,stars:4,text:"Đầu tư từ 2020, hiện tăng 70%+. Yield cho thuê 5-6%, cư dân văn minh, quản lý tốt.",tags:["p:Tăng giá 70%+","p:Yield tốt","p:Quản lý tốt"]}
+   ],
+   planning:[{name:"Vành đai 4",color:"#a78bfa",year:"2026"},{name:"Metro số 5 (Văn Cao–Hòa Lạc)",color:"#6ab4ff",year:"2028"},{name:"Cầu Hà Nội 2",color:"#f5c842",year:"2027"}],
+   amenities:[{icon:"🏥",name:"Vinmec",dist:"2.0km"},{icon:"🏫",name:"Vinschool",dist:"0.3km"},{icon:"🛒",name:"Vinhomes Mega Mall",dist:"0.4km"},{icon:"🌳",name:"Công viên 10ha",dist:"0.1km"},{icon:"🏊",name:"Bể bơi 4 mùa",dist:"0.2km"},{icon:"⚡",name:"Smart City Hub",dist:"0.3km"}]
+  }
+];
+
+// ═══════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════
+let filters = {city:'all', type:'all', price:'all', score:'all', progress:'all'};
+let currentProject = null;
+let compareList = [];
+let radiusKm = 5;
+let activeTab = 'price';
+let priceChart = null, soldChart = null, roiChart = null, radarChart = null;
+let circleLayer = null;
+let poiLayers = {metro:[], hospital:[], school:[], mall:[], quyhoach:[]};
+let layerVisible = {metro:true, hospital:true, school:true, mall:false, quyhoach:false};
+let mapCenter = {lat:21.0245, lng:105.8412};
+
+// ═══════════════════════════════════════════
+// MAP INIT
+// ═══════════════════════════════════════════
+const map = L.map('map', {zoomControl:false, attributionControl:false}).setView([mapCenter.lat, mapCenter.lng], 11);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+// ── FOCUS MODE: chỉ hiện 1 dự án trên bản đồ ──
+let focusMode = false;
+
+function setFocusMode(p) {
+  focusMode = true;
+  radiusActive = false;
+  if (circleLayer) { map.removeLayer(circleLayer); circleLayer = null; }
+  if (overlayLayer) { map.removeLayer(overlayLayer); overlayLayer = null; }
+  if (radiusInnerCircle) { map.removeLayer(radiusInnerCircle); radiusInnerCircle = null; }
+
+  PROJECTS.forEach(proj => {
+    const m = markerMap[proj.id];
+    if (!m) return;
+    if (proj.id === p.id) {
+      if (!map.hasLayer(m)) m.addTo(map);
+      // Pulse highlight
+      const el = m.getElement();
+      if (el) { el.style.zIndex = 9999; el.style.filter = 'drop-shadow(0 0 12px ' + p.color + ')'; }
+    } else {
+      if (map.hasLayer(m)) map.removeLayer(m);
+    }
+  });
+  map.setView([p.lat, p.lng], 15, {animate: true, duration: 0.6});
+}
+
+function exitFocusMode() {
+  focusMode = false;
+  filterProjects();
+  // Reset all marker styles
+  PROJECTS.forEach(proj => {
+    const m = markerMap[proj.id];
+    if (m) {
+      const el = m.getElement();
+      if (el) { el.style.zIndex = ''; el.style.filter = ''; }
+    }
+  });
+}
+
+// Draw circle on click
+map.on('click', (e) => {
+  if (focusMode) {
+    exitFocusMode();
+    return;
+  }
+  // If radius active and click is outside circle → exit radius
+  if (radiusActive && radiusCenter) {
+    const d = getDistance(e.latlng.lat, e.latlng.lng, radiusCenter.lat, radiusCenter.lng);
+    if (d > radiusKm) {
+      clearRadiusMode();
+      return;
+    }
+  }
+  drawSearchCircle(e.latlng.lat, e.latlng.lng);
+  filterByRadius(e.latlng.lat, e.latlng.lng);
+});
+
+// ── RADIUS MODE STATE ──
+let radiusActive = false;
+let radiusCenter = null;
+let overlayLayer = null;
+let radiusInnerCircle = null;
+
+function drawSearchCircle(lat, lng) {
+  radiusCenter = {lat, lng};
+  radiusActive = true;
+
+  // Remove old layers
+  if (circleLayer) map.removeLayer(circleLayer);
+  if (overlayLayer) map.removeLayer(overlayLayer);
+  if (radiusInnerCircle) map.removeLayer(radiusInnerCircle);
+
+  // Dark overlay covering entire world EXCEPT the radius circle
+  // Use a large outer rectangle polygon minus inner circle
+  const outer = [[-90,-360],[-90,360],[90,360],[90,-360],[-90,-360]];
+  const steps = 128;
+  const inner = [];
+  for (let i = 0; i <= steps; i++) {
+    const angle = (i / steps) * 2 * Math.PI;
+    const dlat = (radiusKm / 111) * Math.cos(angle);
+    const dlng = (radiusKm / (111 * Math.cos(lat * Math.PI / 180))) * Math.sin(angle);
+    inner.push([lat + dlat, lng + dlng]);
+  }
+
+  overlayLayer = L.polygon([outer, inner], {
+    color: 'none',
+    fillColor: '#000',
+    fillOpacity: 0.55,
+    interactive: false,
+    pane: 'overlayPane'
+  }).addTo(map);
+
+  // Bright glowing border circle
+  circleLayer = L.circle([lat, lng], {
+    radius: radiusKm * 1000,
+    color: '#e8a020',
+    weight: 3,
+    opacity: 1,
+    fillColor: 'transparent',
+    fillOpacity: 0,
+    dashArray: null
+  }).addTo(map);
+
+  // Inner glow ring (thicker, semi-transparent)
+  radiusInnerCircle = L.circle([lat, lng], {
+    radius: radiusKm * 1000,
+    color: '#f5c842',
+    weight: 8,
+    opacity: 0.2,
+    fillOpacity: 0,
+    interactive: false
+  }).addTo(map);
+}
+
+function clearRadiusMode() {
+  radiusActive = false;
+  radiusCenter = null;
+  if (circleLayer) { map.removeLayer(circleLayer); circleLayer = null; }
+  if (overlayLayer) { map.removeLayer(overlayLayer); overlayLayer = null; }
+  if (radiusInnerCircle) { map.removeLayer(radiusInnerCircle); radiusInnerCircle = null; }
+  const btn = document.getElementById('btn-clear-radius');
+  if (btn) btn.style.display = 'none';
+  filterProjects();
+}
+
+function filterByRadius(lat, lng) {
+  const visible = PROJECTS.filter(p => getDistance(lat, lng, p.lat, p.lng) <= radiusKm);
+
+  // Show only markers inside radius
+  PROJECTS.forEach(p => {
+    const m = markerMap[p.id];
+    if (!m) return;
+    const inside = visible.find(x => x.id === p.id);
+    if (inside) { if (!map.hasLayer(m)) m.addTo(map); }
+    else { if (map.hasLayer(m)) map.removeLayer(m); }
+  });
+
+  // Update sidebar list
+  const pl = document.getElementById('plist');
+  pl.innerHTML = '';
+  document.getElementById('rcount').innerHTML = `<strong>${visible.length}</strong> dự án`;
+  visible.forEach(p => {
+    const card = document.createElement('div');
+    card.className = 'pc' + (currentProject?.id === p.id ? ' sel' : '');
+    card.onclick = () => openDetail(p);
+    const scoreClass = p.aiScore >= 85 ? 'score-g' : p.aiScore >= 75 ? 'score-m' : 'score-s';
+    const badgesHtml = p.badges.map(b => `<span class="bg bg-${b}">${b==='hot'?'🔥Hot':b==='new'?'✨Mới':b==='up'?'📈Tăng':'💰Deal'}</span>`).join('');
+    card.innerHTML = `
+      <div class="pc-top">
+        <div class="pc-icon">${p.icon}</div>
+        <div class="pc-meta"><div class="pc-name">${p.name}</div><div class="pc-loc">📍 ${p.loc}</div></div>
+        <div class="ai-score"><div class="ai-score-v ${scoreClass}">${p.aiScore}</div><div class="ai-score-l">AI Score</div></div>
+      </div>
+      <div class="bgs">${badgesHtml}</div>
+      <div class="pc-row">
+        <div class="pc-kv"><div class="pc-v">${p.price} ${p.priceUnit}</div><div class="pc-l">Từ</div></div>
+        <div class="pc-kv"><div class="pc-v" style="color:var(--emerald)">${p.priceM2}tr/m²</div><div class="pc-l">Giá/m²</div></div>
+        <div class="pc-kv"><div class="pc-v" style="color:var(--sapphire)">${p.roiYield}%</div><div class="pc-l">Yield</div></div>
+        <div class="pc-kv"><div class="pc-v ${p.priceGrowth.startsWith('+')?'trend-up':'trend-dn'}">${p.priceGrowth}</div><div class="pc-l">12T</div></div>
+      </div>
+      <div class="pc-foot">
+        <span class="stars">${'★'.repeat(Math.round(p.rating))}</span>
+        <span class="rct">${p.reviewCount} đánh giá</span>
+        <div class="pbw"><div class="pbb" style="width:${p.sold}%"></div></div>
+        <span class="spct">${p.sold}% đã bán</span>
+      </div>`;
+    pl.appendChild(card);
+  });
+
+  showToast(`📍 ${visible.length} dự án trong ${radiusKm}km — Click ngoài vòng để thoát`, 'info');
+  const btn = document.getElementById('btn-clear-radius');
+  if (btn) btn.style.display = 'block';
+}
+
+function getDistance(lat1, lng1, lat2, lng2) {
+  const R = 6371;
+  const dLat = (lat2-lat1)*Math.PI/180;
+  const dLng = (lng2-lng1)*Math.PI/180;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLng/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+// Markers
+const markerMap = {};
+
+// ── TOOLTIP ──────────────────────────────────
+const tooltip = document.getElementById('map-tooltip');
+const mttInner = document.getElementById('mtt-inner');
+let tooltipTimeout;
+
+function showMapTooltip(p, mouseX, mouseY) {
+  const scoreColor = p.aiScore >= 85 ? '#00c896' : p.aiScore >= 75 ? '#f5c842' : '#ff9500';
+  const growthColor = p.priceGrowth.startsWith('+') ? '#00c896' : '#ff4d6d';
+  const badgesHtml = p.badges.slice(0,2).map(b =>
+    `<span class="bg bg-${b}" style="font-size:8px">${b==='hot'?'🔥Hot':b==='new'?'✨Mới':b==='up'?'📈':b==='deal'?'💰Deal':b}</span>`
+  ).join('');
+
+  mttInner.innerHTML = `
+    <div class="mtt-top">
+      <div class="mtt-icon" style="background:${p.color}18;border:1px solid ${p.color}44">${p.icon}</div>
+      <div>
+        <div class="mtt-name">${p.name}</div>
+        <div class="mtt-loc">📍 ${p.loc}</div>
+      </div>
+    </div>
+    <div class="mtt-divider"></div>
+    <div class="mtt-stats">
+      <div class="mtt-stat">
+        <div class="mtt-stat-v" style="color:var(--gold)">${p.price} ${p.priceUnit}</div>
+        <div class="mtt-stat-l">Từ giá</div>
+      </div>
+      <div class="mtt-stat">
+        <div class="mtt-stat-v" style="color:var(--emerald)">${p.roiYield}%/năm</div>
+        <div class="mtt-stat-l">Yield</div>
+      </div>
+      <div class="mtt-stat">
+        <div class="mtt-stat-v" style="color:${growthColor}">${p.priceGrowth}</div>
+        <div class="mtt-stat-l">Tăng giá 12T</div>
+      </div>
+      <div class="mtt-stat">
+        <div class="mtt-stat-v" style="color:var(--fg)">★ ${p.rating}</div>
+        <div class="mtt-stat-l">${p.reviewCount} review</div>
+      </div>
+    </div>
+    <div class="mtt-score-row">
+      <span style="font-size:9px;color:var(--fg3)">AI Score</span>
+      <div class="mtt-score-bar"><div class="mtt-score-fill" style="width:${p.aiScore}%;background:${scoreColor}"></div></div>
+      <span class="mtt-score-v" style="color:${scoreColor}">${p.aiScore}</span>
+    </div>
+    ${badgesHtml ? `<div style="display:flex;gap:4px;margin-top:7px">${badgesHtml}</div>` : ''}
+    <div class="mtt-hint">Click để xem chi tiết →</div>`;
+
+  // Position: above the cursor, centered
+  const tw = 220, th = 210;
+  let x = mouseX - tw / 2;
+  let y = mouseY - th - 18;
+  // Clamp to viewport
+  x = Math.max(8, Math.min(window.innerWidth - tw - 8, x));
+  if (y < 60) y = mouseY + 24; // flip below if too high
+
+  tooltip.style.left = x + 'px';
+  tooltip.style.top = y + 'px';
+  tooltip.classList.add('visible');
+}
+
+function hideMapTooltip() {
+  tooltip.classList.remove('visible');
+}
+
+function createMarker(p) {
+  const el = L.divIcon({
+    className: 'custom-marker',
+    html: `<div class="mp">
+      <div class="mp-tag">${p.priceM2}tr/m²</div>
+      <div class="mp-pin ${p.badges.includes('hot')?'pulse':''}" style="background:${p.color}20;border:2px solid ${p.color}">
+        <div class="mp-ico">${p.icon}</div>
+      </div>
+    </div>`,
+    iconSize: [36, 52], iconAnchor: [18, 46]
+  });
+  const m = L.marker([p.lat, p.lng], {icon: el}).addTo(map);
+
+  m.on('click', () => { hideMapTooltip(); openDetail(p); });
+
+  m.on('mouseover', (e) => {
+    clearTimeout(tooltipTimeout);
+    const orig = e.originalEvent;
+    showMapTooltip(p, orig.clientX, orig.clientY);
+  });
+
+  m.on('mousemove', (e) => {
+    const orig = e.originalEvent;
+    const tw = 220, th = 210;
+    let x = orig.clientX - tw / 2;
+    let y = orig.clientY - th - 18;
+    x = Math.max(8, Math.min(window.innerWidth - tw - 8, x));
+    if (y < 60) y = orig.clientY + 24;
+    tooltip.style.left = x + 'px';
+    tooltip.style.top = y + 'px';
+  });
+
+  m.on('mouseout', () => {
+    tooltipTimeout = setTimeout(hideMapTooltip, 120);
+  });
+
+  markerMap[p.id] = m;
+  return m;
+}
+
+PROJECTS.forEach(p => createMarker(p));
+
+// POI data
+const POI_DATA = {
+  metro: [
+    {lat:21.0285,lng:105.8022,name:"Ga Cầu Giấy",city:"hn",icon:"🚇",color:"#6ab4ff"},
+    {lat:21.0245,lng:105.8412,name:"Ga Hoàn Kiếm",city:"hn",icon:"🚇",color:"#6ab4ff"},
+    {lat:10.8231,lng:106.8120,name:"Ga Suối Tiên",city:"hcm",icon:"🚇",color:"#6ab4ff"},
+    {lat:10.7769,lng:106.7009,name:"Ga Bến Thành",city:"hcm",icon:"🚇",color:"#6ab4ff"},
+    {lat:16.0748,lng:108.2200,name:"BRT Đà Nẵng",city:"dn",icon:"🚌",color:"#6ab4ff"}
+  ],
+  hospital: [
+    {lat:21.0318,lng:105.8398,name:"BV Bạch Mai",city:"hn",icon:"🏥",color:"#ff7090"},
+    {lat:21.0421,lng:105.8260,name:"BV Việt Đức",city:"hn",icon:"🏥",color:"#ff7090"},
+    {lat:10.7769,lng:106.6615,name:"BV Chợ Rẫy",city:"hcm",icon:"🏥",color:"#ff7090"},
+    {lat:16.0544,lng:108.1956,name:"BV ĐN",city:"dn",icon:"🏥",color:"#ff7090"}
+  ],
+  school: [
+    {lat:21.0388,lng:105.8425,name:"ĐH Quốc Gia HN",city:"hn",icon:"🏫",color:"#00c896"},
+    {lat:21.0047,lng:105.8412,name:"ĐH Bách Khoa",city:"hn",icon:"🏫",color:"#00c896"},
+    {lat:10.7626,lng:106.6820,name:"ĐH KHXH&NV HCM",city:"hcm",icon:"🏫",color:"#00c896"},
+    {lat:16.0544,lng:108.2022,name:"ĐH Đà Nẵng",city:"dn",icon:"🏫",color:"#00c896"}
+  ],
+  mall: [
+    {lat:21.0152,lng:105.7824,name:"Aeon Mall Hà Đông",city:"hn",icon:"🛒",color:"#f5c842"},
+    {lat:10.7265,lng:106.7266,name:"Vincom Đồng Khởi",city:"hcm",icon:"🛒",color:"#f5c842"},
+    {lat:16.0748,lng:108.2120,name:"Vincom Đà Nẵng",city:"dn",icon:"🛒",color:"#f5c842"}
+  ],
+  quyhoach: [
+    {lat:21.0967,lng:105.8012,name:"Metro số 2 (2028)",city:"hn",icon:"🏗",color:"#a78bfa"},
+    {lat:10.8231,lng:106.8320,name:"Sân bay Long Thành (2026)",city:"hcm",icon:"✈️",color:"#a78bfa"},
+    {lat:16.0748,lng:108.2500,name:"Resort Sơn Trà (2025)",city:"dn",icon:"🏖",color:"#a78bfa"}
+  ]
+};
+
+const poiMarkers = {};
+
+function createPOIMarker(poi, type) {
+  const el = L.divIcon({
+    className: 'custom-marker',
+    html: `<div style="background:rgba(13,17,24,.9);border:1px solid ${poi.color}44;border-radius:6px;padding:3px 6px;font-size:10px;color:${poi.color};white-space:nowrap;font-family:'Be Vietnam Pro',sans-serif;font-weight:600">${poi.icon} ${poi.name}</div>`,
+    iconSize: [120, 22], iconAnchor: [60, 11]
+  });
+  return L.marker([poi.lat, poi.lng], {icon: el});
+}
+
+Object.entries(POI_DATA).forEach(([type, pois]) => {
+  poiMarkers[type] = pois.map(poi => createPOIMarker(poi, type));
+  if (layerVisible[type]) poiMarkers[type].forEach(m => m.addTo(map));
+});
+
+// ═══════════════════════════════════════════
+// FILTER & RENDER
+// ═══════════════════════════════════════════
+function setCity(city, btn) {
+  filters.city = city;
+  document.querySelectorAll('.hdr-chips .chip').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  if (city !== 'all') {
+    const centers = {hn:[21.0245,105.8412,11], hcm:[10.7769,106.7009,11], dn:[16.0544,108.2022,11]};
+    map.setView([centers[city][0], centers[city][1]], centers[city][2]);
+  } else {
+    map.setView([16.5, 106.5], 6);
+  }
+  filterProjects();
+}
+
+function setFilter(key, val, btn) {
+  filters[key] = val;
+  const group = btn.parentElement.querySelectorAll('.fb');
+  group.forEach(b => { if(b.dataset[key] !== undefined) b.classList.remove('on') });
+  btn.classList.add('on');
+  filterProjects();
+}
+
+function setFilterVal(key, val) { filters[key] = val; filterProjects(); }
+
+function getFiltered() {
+  return PROJECTS.filter(p => {
+    if (filters.city !== 'all' && p.city !== filters.city) return false;
+    if (filters.type !== 'all' && p.type !== filters.type) return false;
+    if (filters.score !== 'all' && p.aiScore < parseInt(filters.score)) return false;
+    const search = document.getElementById('search-inp').value.toLowerCase();
+    if (search && !p.name.toLowerCase().includes(search) && !p.loc.toLowerCase().includes(search)) return false;
+    if (filters.price !== 'all') {
+      if (filters.price === 'under2' && p.price >= 2) return false;
+      if (filters.price === '2-5' && (p.price < 2 || p.price > 5)) return false;
+      if (filters.price === '5-10' && (p.price < 5 || p.price > 10)) return false;
+      if (filters.price === 'over10' && p.price <= 10) return false;
+    }
+    return true;
+  });
+}
+
+let sortMode = 'score';
+function sortProjects(v) { sortMode = v; filterProjects(); }
+
+function filterProjects() {
+  let list = getFiltered();
+  if (sortMode === 'score') list.sort((a,b) => b.aiScore - a.aiScore);
+  else if (sortMode === 'price_asc') list.sort((a,b) => a.price - b.price);
+  else if (sortMode === 'price_desc') list.sort((a,b) => b.price - a.price);
+  else if (sortMode === 'roi') list.sort((a,b) => b.roiYield - a.roiYield);
+  else if (sortMode === 'newest') list.sort((a,b) => b.id - a.id);
+
+  // Update markers
+  PROJECTS.forEach(p => {
+    const m = markerMap[p.id];
+    const inList = list.find(x => x.id === p.id);
+    if (inList) { if (!map.hasLayer(m)) m.addTo(map); }
+    else { if (map.hasLayer(m)) map.removeLayer(m); }
+  });
+
+  document.getElementById('rcount').innerHTML = `<strong>${list.length}</strong> dự án`;
+  const pl = document.getElementById('plist');
+  pl.innerHTML = '';
+  list.forEach((p, i) => {
+    const card = document.createElement('div');
+    card.className = 'pc' + (currentProject?.id === p.id ? ' sel' : '');
+
+    card.onclick = () => openDetail(p);
+
+    const scoreClass = p.aiScore >= 85 ? 'score-g' : p.aiScore >= 75 ? 'score-m' : 'score-s';
+    const badgesHtml = p.badges.map(b => `<span class="bg bg-${b}">${b==='hot'?'🔥Hot':b==='new'?'✨Mới':b==='up'?'📈Tăng':'💰Deal'}</span>`).join('');
+
+    card.innerHTML = `
+      <div class="pc-top">
+        <div class="pc-icon">${p.icon}</div>
+        <div class="pc-meta">
+          <div class="pc-name">${p.name}</div>
+          <div class="pc-loc">📍 ${p.loc}</div>
+        </div>
+        <div class="ai-score">
+          <div class="ai-score-v ${scoreClass}">${p.aiScore}</div>
+          <div class="ai-score-l">AI Score</div>
+        </div>
+      </div>
+      <div class="bgs">${badgesHtml}</div>
+      <div class="pc-row">
+        <div class="pc-kv"><div class="pc-v">${p.price} ${p.priceUnit}</div><div class="pc-l">Từ</div></div>
+        <div class="pc-kv"><div class="pc-v" style="color:var(--emerald)">${p.priceM2}tr/m²</div><div class="pc-l">Giá/m²</div></div>
+        <div class="pc-kv"><div class="pc-v" style="color:var(--sapphire)">${p.roiYield}%</div><div class="pc-l">Yield</div></div>
+        <div class="pc-kv"><div class="pc-v ${p.priceGrowth.startsWith('+')?'trend-up':'trend-dn'}">${p.priceGrowth}</div><div class="pc-l">12T</div></div>
+      </div>
+      <div class="pc-foot">
+        <span class="stars">${'★'.repeat(Math.round(p.rating))}</span>
+        <span class="rct">${p.reviewCount} đánh giá</span>
+        <div class="pbw"><div class="pbb" style="width:${p.sold}%"></div></div>
+        <span class="spct">${p.sold}% đã bán</span>
+      </div>`;
+    pl.appendChild(card);
+  });
+}
+
+// ═══════════════════════════════════════════
+// DETAIL PANEL
+// ═══════════════════════════════════════════
+function openDetail(p) {
+  currentProject = p;
+  document.querySelectorAll('.pc').forEach(c => c.classList.remove('sel'));
+  setFocusMode(p);
+
+  document.getElementById('dp-name').textContent = p.name;
+  document.getElementById('dp-loc').textContent = '📍 ' + p.loc;
+  document.getElementById('dp-hero').innerHTML = `<span style="font-size:56px">${p.icon}</span><div class="dp-hero-foot" id="dp-badges"></div>`;
+
+  const badges = p.badges.map(b => `<span class="bg bg-${b}">${b==='hot'?'🔥 Hot':b==='new'?'✨ Mới':b==='up'?'📈 Tăng':'💰 Deal'}</span>`).join('');
+  document.getElementById('dp-badges').innerHTML = badges;
+
+  // AI Block
+  const sc = p.scoreCriteria;
+  const scoreColor = p.aiScore >= 85 ? '#00c896' : p.aiScore >= 75 ? '#f5c842' : '#ff9500';
+  const circumference = 2 * Math.PI * 26;
+  const filled = circumference * (p.aiScore / 100);
+  document.getElementById('ai-block').innerHTML = `
+    <div class="ai-ring">
+      <svg width="64" height="64" viewBox="0 0 64 64">
+        <circle cx="32" cy="32" r="26" fill="none" stroke="#1a2030" stroke-width="5"/>
+        <circle cx="32" cy="32" r="26" fill="none" stroke="${scoreColor}" stroke-width="5"
+          stroke-dasharray="${filled} ${circumference}" stroke-linecap="round"/>
+      </svg>
+      <div class="ai-ring-num"><span style="color:${scoreColor}">${p.aiScore}</span><div class="ai-ring-sub">AI Score</div></div>
+    </div>
+    <div class="ai-criteria">
+      ${Object.entries({liquidity:'Thanh khoản',growth:'Tăng trưởng',developer:'Chủ ĐT',legal:'Pháp lý',amenity:'Tiện ích',progress:'Tiến độ'}).map(([k,name])=>`
+        <div class="ai-crit">
+          <div class="ai-crit-name">${name} <span class="ai-crit-v">${sc[k]}</span></div>
+          <div class="ai-crit-bar"><div class="ai-crit-fill" style="width:${sc[k]}%"></div></div>
+        </div>`).join('')}
+    </div>`;
+
+  // KPIs
+  document.getElementById('dp-kpis').innerHTML = `
+    <div class="kpi"><div class="kpi-v">${p.price} tỷ</div><div class="kpi-l">Từ giá</div></div>
+    <div class="kpi"><div class="kpi-v" style="color:var(--emerald)">${p.roiYield}%</div><div class="kpi-l">Yield/năm</div></div>
+    <div class="kpi"><div class="kpi-v ${p.priceGrowth.startsWith('+')?'trend-up':'trend-dn'}">${p.priceGrowth}</div><div class="kpi-l">Tăng giá</div></div>
+    <div class="kpi"><div class="kpi-v">${p.floors}</div><div class="kpi-l">Tầng</div></div>
+    <div class="kpi"><div class="kpi-v">${p.units.toLocaleString()}</div><div class="kpi-l">Căn hộ</div></div>
+    <div class="kpi"><div class="kpi-v">${p.sold}%</div><div class="kpi-l">Đã bán</div></div>`;
+
+  document.getElementById('dp').classList.add('open');
+  showTab('price', document.querySelector('.tab'));
+  updateTabContent('price');
+  filterProjects();
+}
+
+function closeDetail() {
+  document.getElementById('dp').classList.remove('open');
+  currentProject = null;
+  exitFocusMode();
+}
+
+// ═══════════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════════
+function showTab(tab, btn) {
+  activeTab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('on'));
+  if(btn) btn.classList.add('on');
+  else document.querySelectorAll('.tab').forEach((t,i) => { if(['price','roi','compare','reviews','planning'][i]===tab) t.classList.add('on') });
+  ['price','roi','compare','reviews','planning'].forEach(t => {
+    const el = document.getElementById('tab-'+t);
+    if(el) el.style.display = t === tab ? 'block' : 'none';
+  });
+  setTimeout(() => updateTabContent(tab), 50);
+}
+
+function updateTabContent(tab) {
+  if (!currentProject) return;
+  const p = currentProject;
+  if (tab === 'price') renderPriceTab(p);
+  else if (tab === 'roi') renderROITab(p);
+  else if (tab === 'compare') renderCompareTab(p);
+  else if (tab === 'reviews') renderReviewsTab(p);
+  else if (tab === 'planning') renderPlanningTab(p);
+}
+
+function renderPriceTab(p) {
+  if(priceChart) { priceChart.destroy(); priceChart=null; }
+  if(soldChart) { soldChart.destroy(); soldChart=null; }
+  const months = ['T3','T4','T5','T6','T7','T8','T9','T10','T11','T12'].slice(-p.trend.length);
+  const ctx1 = document.getElementById('price-chart').getContext('2d');
+  priceChart = new Chart(ctx1, {
+    type:'line',
+    data:{
+      labels:months,
+      datasets:[{
+        label:'Giá/m² (triệu)',
+        data:p.trend,
+        borderColor:p.color,
+        backgroundColor:p.color+'22',
+        fill:true,tension:.4,pointRadius:3,pointBackgroundColor:p.color,borderWidth:2
+      }]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:true,
+      plugins:{legend:{display:false},tooltip:{
+        callbacks:{label:c=>`${c.raw}tr/m²`},
+        backgroundColor:'#1a2030',titleColor:'#dde3ed',bodyColor:'#e8a020',
+        borderColor:'#2a3448',borderWidth:1
+      }},
+      scales:{
+        x:{grid:{color:'#1a2030'},ticks:{color:'#3d4f66',font:{size:9}}},
+        y:{grid:{color:'#1a2030'},ticks:{color:'#3d4f66',font:{size:9},callback:v=>v+'tr'}}
+      }
+    }
+  });
+  document.getElementById('price-trend').innerHTML = `<span class="${p.priceGrowth.startsWith('+')?'trend-up':'trend-dn'}">${p.priceGrowth} trong 12 tháng</span>`;
+
+  const ctx2 = document.getElementById('sold-chart').getContext('2d');
+  soldChart = new Chart(ctx2, {
+    type:'doughnut',
+    data:{
+      labels:['Đã bán','Còn lại'],
+      datasets:[{data:[p.sold, 100-p.sold], backgroundColor:[p.color, '#1a2030'], borderWidth:0, borderRadius:4}]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:true,cutout:'72%',
+      plugins:{
+        legend:{position:'right',labels:{color:'#7d8fa8',font:{size:10},padding:8}},
+        tooltip:{backgroundColor:'#1a2030',titleColor:'#dde3ed',bodyColor:p.color,borderColor:'#2a3448',borderWidth:1}
+      }
+    }
+  });
+}
+
+function renderROITab(p) {
+  calcROI();
+}
+
+function calcROI() {
+  if (!currentProject) return;
+  const p = currentProject;
+  const own = parseFloat(document.getElementById('roi-own')?.value) || 2;
+  const rate = parseFloat(document.getElementById('roi-rate')?.value) || 8.5;
+  const years = parseInt(document.getElementById('roi-years')?.value) || 5;
+  const rent = parseFloat(document.getElementById('roi-rent')?.value) || 15;
+
+  const totalPrice = p.price;
+  const loan = Math.max(0, totalPrice - own);
+  const monthlyPayment = loan * (rate/100/12) / (1 - Math.pow(1+rate/100/12, -years*12));
+  const annualInterest = loan * rate / 100;
+  const annualRent = rent * 12;
+  const netRentYield = ((annualRent - annualInterest) / (own * 1e9 / 1e9)) * 100;
+  const priceGrowthRate = parseFloat(p.priceGrowth) || 8;
+  const capitalGain = totalPrice * Math.pow(1+priceGrowthRate/100, years) - totalPrice;
+
+  // Scenarios
+  const scenarios = [
+    {icon:'🏠', name:'Ở thực', color:'var(--sapphire)', val: `${(capitalGain).toFixed(1)}B`, sub:`Tích lũy ${years}N`, cls:'neu'},
+    {icon:'🔑', name:'Cho thuê', color:'var(--emerald)', val: `${Math.max(0,netRentYield).toFixed(1)}%/năm`, sub:`${rent}tr/tháng`, cls: netRentYield > 5 ? 'pos' : 'neu', best: netRentYield > 5},
+    {icon:'📈', name:'Lướt sóng', color:'var(--amber)', val: `+${(capitalGain).toFixed(1)}B`, sub:`Sau ${years} năm`, cls:'pos'}
+  ];
+  document.getElementById('roi-scenarios').innerHTML = scenarios.map(s => `
+    <div class="roi-sc ${s.best?'best':''}">
+      <div class="roi-sc-icon">${s.icon}</div>
+      <div class="roi-sc-name">${s.name}</div>
+      <div class="roi-sc-v ${s.cls}">${s.val}</div>
+      <div class="roi-sc-sub">${s.sub}</div>
+    </div>`).join('');
+
+  if(roiChart) { roiChart.destroy(); roiChart=null; }
+  const yrs = Array.from({length:years+1},(_,i)=>i);
+  const rentData = yrs.map(y => +(annualRent*y/1e0).toFixed(2));
+  const growthData = yrs.map(y => +(totalPrice * (Math.pow(1+priceGrowthRate/100,y) - 1)).toFixed(2));
+  const ctx = document.getElementById('roi-chart').getContext('2d');
+  roiChart = new Chart(ctx, {
+    type:'line',
+    data:{
+      labels: yrs.map(y=>'N'+y),
+      datasets:[
+        {label:'Cho thuê tích lũy (tỷ)',data:rentData,borderColor:'#00c896',fill:false,tension:.4,borderWidth:2,pointRadius:2},
+        {label:'Tăng giá trị (tỷ)',data:growthData,borderColor:'#f5c842',fill:false,tension:.4,borderWidth:2,pointRadius:2}
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:true,
+      plugins:{legend:{labels:{color:'#7d8fa8',font:{size:9},padding:8}},tooltip:{backgroundColor:'#1a2030',titleColor:'#dde3ed',borderColor:'#2a3448',borderWidth:1}},
+      scales:{
+        x:{grid:{color:'#1a2030'},ticks:{color:'#3d4f66',font:{size:9}}},
+        y:{grid:{color:'#1a2030'},ticks:{color:'#3d4f66',font:{size:9},callback:v=>v+'B'}}
+      }
+    }
+  });
+}
+
+function renderCompareTab(p) {
+  const compareSet = [p, ...compareList.filter(x=>x.id!==p.id)].slice(0,3);
+  const labels = ['Thanh khoản','Tăng trưởng','Chủ ĐT','Pháp lý','Tiện ích','Tiến độ'];
+  const keys = ['liquidity','growth','developer','legal','amenity','progress'];
+  const colors = ['rgba(232,160,32,.8)','rgba(0,200,150,.8)','rgba(46,143,255,.8)'];
+
+  if(radarChart) { radarChart.destroy(); radarChart=null; }
+  const ctx = document.getElementById('radar-chart').getContext('2d');
+  radarChart = new Chart(ctx, {
+    type:'radar',
+    data:{
+      labels,
+      datasets: compareSet.map((pr,i) => ({
+        label:pr.name.split(' ').slice(0,2).join(' '),
+        data: keys.map(k=>pr.scoreCriteria[k]),
+        borderColor:colors[i], backgroundColor:colors[i].replace('.8','.12'),
+        borderWidth:2, pointRadius:3, pointBackgroundColor:colors[i]
+      }))
+    },
+    options:{
+      responsive:true,maintainAspectRatio:true,
+      scales:{r:{
+        grid:{color:'#1a2030'},angleLines:{color:'#1a2030'},
+        ticks:{display:false,stepSize:20},
+        pointLabels:{color:'#7d8fa8',font:{size:9}},
+        suggestedMin:0,suggestedMax:100
+      }},
+      plugins:{
+        legend:{display:false},
+        tooltip:{backgroundColor:'#1a2030',titleColor:'#dde3ed',borderColor:'#2a3448',borderWidth:1}
+      }
+    }
+  });
+
+  document.getElementById('radar-legend').innerHTML = compareSet.map((pr,i) => `
+    <div class="rl-item"><div class="rl-dot" style="background:${colors[i]}"></div>${pr.name.split(' ').slice(0,2).join(' ')}</div>`).join('');
+
+  const available = PROJECTS.filter(x => x.id !== p.id && !compareList.find(c=>c.id===x.id));
+  document.getElementById('compare-picks').innerHTML = available.slice(0,4).map(pr=>`
+    <div class="qh-item" onclick="addToCompare(${pr.id})">
+      <span style="font-size:16px">${pr.icon}</span>
+      <span class="qh-name">${pr.name}</span>
+      <span class="qh-yr" style="color:var(--gold)">Score ${pr.aiScore}</span>
+      <span style="font-size:12px;color:var(--fg3)">+</span>
+    </div>`).join('');
+}
+
+function addToCompare(id) {
+  const p = PROJECTS.find(x=>x.id===id);
+  if (!p || compareList.find(x=>x.id===id) || compareList.length >= 2) return;
+  compareList.push(p);
+  showToast(`Đã thêm ${p.name.split(' ').slice(0,2).join(' ')} vào so sánh`, 'ok');
+  renderCompareTab(currentProject);
+}
+
+function addCompare() {
+  if (!currentProject) return;
+  showTab('compare', null);
+  setTimeout(() => document.querySelector('.tabs .tab:nth-child(3)').classList.add('on'), 50);
+}
+
+function renderReviewsTab(p) {
+  const ratings = [0,0,0,0,0];
+  p.reviews.forEach(r => ratings[Math.round(r.stars)-1]++);
+  const total = p.reviews.length;
+  document.getElementById('rv-summary').innerHTML = `
+    <div class="rv-big">${p.rating}</div>
+    <div style="color:var(--gold);font-size:14px;margin-bottom:2px">${'★'.repeat(Math.round(p.rating))}</div>
+    <div style="font-size:10px;color:var(--fg3)">${p.reviewCount} đánh giá</div>
+    </div>
+    <div class="rv-breakdown">
+      ${[5,4,3,2,1].map(s=>`
+        <div class="rv-row">
+          <span class="rv-star">${s}★</span>
+          <div class="rv-bw"><div class="rv-bf" style="width:${(ratings[s-1]/total*100)||0}%"></div></div>
+          <span class="rv-n">${ratings[s-1]||0}</span>
+        </div>`).join('')}
+    </div>`;
+
+  document.getElementById('reviews-list').innerHTML = p.reviews.map(r => `
+    <div class="rev">
+      <div class="rev-hd">
+        <div class="rev-av">${r.avatar}</div>
+        <div><div class="rev-nm">${r.name}</div>${r.verified?'<div class="rev-vf">✓ Đã xác minh mua</div>':''}</div>
+        <div class="rev-st">${'★'.repeat(r.stars)}</div>
+      </div>
+      <div class="rev-tx">${r.text}</div>
+      <div class="rev-tgs">${r.tags.map(t=>`<span class="rtg ${t.startsWith('p:')?'p':t.startsWith('n:')?'n':''}">${t.slice(2)}</span>`).join('')}</div>
+    </div>`).join('');
+}
+
+function renderPlanningTab(p) {
+  document.getElementById('planning-list').innerHTML = p.planning.map(item=>`
+    <div class="qh-item on" style="margin-bottom:5px">
+      <div class="qh-dot" style="background:${item.color}"></div>
+      <span class="qh-name">${item.name}</span>
+      <span class="qh-yr">${item.year}</span>
+      <div class="qh-toggle"></div>
+    </div>`).join('');
+
+  document.getElementById('amenity-list').innerHTML = p.amenities.map(a=>`
+    <div style="background:var(--ink3);border:1px solid var(--line);border-radius:8px;padding:8px;text-align:center">
+      <div style="font-size:18px;margin-bottom:3px">${a.icon}</div>
+      <div style="font-size:9px;color:var(--fg2);font-weight:600">${a.name}</div>
+      <div style="font-size:9px;color:var(--gold);margin-top:1px">${a.dist}</div>
+    </div>`).join('');
+}
+
+// ═══════════════════════════════════════════
+// MAP CONTROLS
+// ═══════════════════════════════════════════
+function updateRadius(val) {
+  radiusKm = parseInt(val);
+  document.getElementById('rad-disp').textContent = val;
+  document.querySelectorAll('.rp').forEach(b => b.classList.remove('on'));
+  if (circleLayer) {
+    const c = circleLayer.getLatLng();
+    drawSearchCircle(c.lat, c.lng);
+  }
+}
+
+function setRadius(km) {
+  radiusKm = km;
+  document.getElementById('rad-slider').value = km;
+  document.getElementById('rad-disp').textContent = km;
+  document.querySelectorAll('.rp').forEach(b => b.classList.toggle('on', parseInt(b.textContent)===km));
+  if (circleLayer) {
+    const c = circleLayer.getLatLng();
+    drawSearchCircle(c.lat, c.lng);
+  }
+}
+
+function toggleLayer(type, btn) {
+  layerVisible[type] = !layerVisible[type];
+  btn.classList.toggle('on', layerVisible[type]);
+  if (layerVisible[type]) poiMarkers[type].forEach(m => m.addTo(map));
+  else poiMarkers[type].forEach(m => { if(map.hasLayer(m)) map.removeLayer(m); });
+}
+
+// ═══════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════
+let toastTimer;
+function showToast(msg, type='') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'show' + (type?' '+type:'');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.className = '', 2800);
+}
+
+// ═══════════════════════════════════════════
+// ROLE SWITCHING
+// ═══════════════════════════════════════════
+let currentRole = 'buyer';
+
+function switchRole(role, btn) {
+  currentRole = role;
+  document.querySelectorAll('.role-tab').forEach(t => t.classList.remove('on'));
+  btn.classList.add('on');
+  const overlay = document.getElementById('role-overlay');
+  const badge = document.getElementById('role-badge');
+  const buyerEls = document.querySelectorAll('.buyer-only');
+  document.querySelectorAll('.ro-page').forEach(p => p.classList.remove('active'));
+  if (role === 'buyer') {
+    overlay.classList.remove('show');
+    buyerEls.forEach(el => el.style.display = '');
+    badge.style.display = 'none';
+  } else {
+    overlay.classList.add('show');
+    buyerEls.forEach(el => el.style.display = 'none');
+    const roleNames = {resident:'Cư dân', developer:'Chủ đầu tư', sale:'Sale'};
+    badge.style.display = '';
+    badge.textContent = '● Demo: ' + roleNames[role];
+    const page = document.getElementById('page-' + role);
+    if (page) page.classList.add('active');
+    if (role === 'resident') renderResidentPage();
+    if (role === 'developer') renderDevPage();
+    if (role === 'sale') renderSalePage();
+  }
+}
+
+// ── VIDEO CONTENT DATA ──
+const VIDEOS = [
+  {id:1,emoji:'🌅',title:'View hoàng hôn từ ban công tầng 22',project:'vinhomes',projName:'Vinhomes Ocean Park',cat:'view',
+   resident:{av:'👩',name:'Chị Lan',loc:'Tầng 22 · Block B'},duration:'2:14',views30s:142,notifs:142,sponsored:true,saleName:'Anh Minh · PropX',fund:'1.2 triệu'},
+  {id:2,emoji:'🏊',title:'Hồ bơi Wave Pool buổi sáng thực tế',project:'vinhomes',projName:'Vinhomes Ocean Park',cat:'amenity',
+   resident:{av:'👨',name:'Anh Tuấn',loc:'Tầng 15 · Block A'},duration:'1:48',views30s:89,notifs:89,sponsored:true,saleName:'Chị Hoa · Sungroup',fund:'800k'},
+  {id:3,emoji:'🌿',title:'Cuộc sống hàng ngày tại Eco Central',project:'eco',projName:'Eco Central Park',cat:'life',
+   resident:{av:'👴',name:'Ông Bình',loc:'Tầng 8 · Block C'},duration:'3:22',views30s:203,notifs:203,sponsored:true,saleName:'Anh Minh · PropX',fund:'2 triệu'},
+  {id:4,emoji:'🌆',title:'View từ tầng 28 nhìn ra sông Sài Gòn',project:'masteri',projName:'Masteri Thảo Điền',cat:'view',
+   resident:{av:'👩‍👦',name:'Chị Ngọc',loc:'Tầng 28 · Block T1'},duration:'1:55',views30s:317,notifs:317,sponsored:true,saleName:'Anh Khoa · CBRE',fund:'3.2 triệu'},
+  {id:5,emoji:'🏋️',title:'Phòng gym & tiện ích nội khu thực tế',project:'masteri',projName:'Masteri Thảo Điền',cat:'amenity',
+   resident:{av:'🧑',name:'Anh Bảo',loc:'Tầng 12 · Block T2'},duration:'2:41',views30s:156,notifs:156,sponsored:false,saleName:null,fund:null},
+  {id:6,emoji:'🏫',title:'Khu vực trường học & công viên xung quanh',project:'eco',projName:'Eco Central Park',cat:'life',
+   resident:{av:'👩',name:'Chị Mai',loc:'Tầng 5 · Block A'},duration:'4:10',views30s:78,notifs:78,sponsored:true,saleName:'Chị Vũ · CBRE',fund:'750k'},
+  {id:7,emoji:'🌃',title:'Sunshine City về đêm — ánh đèn toàn cảnh',project:'sunshine',projName:'Sunshine City',cat:'view',
+   resident:{av:'👨‍💼',name:'Anh Hùng',loc:'Tầng 30 · Block S1'},duration:'1:30',views30s:445,notifs:445,sponsored:true,saleName:'Anh Minh · PropX',fund:'4.5 triệu'},
+  {id:8,emoji:'🔧',title:'Ban quản lý xử lý sự cố nước — review thật',project:'vinhomes',projName:'Vinhomes Ocean Park',cat:'mgmt',
+   resident:{av:'👩‍⚕️',name:'Chị Thu',loc:'Tầng 10 · Block D'},duration:'2:58',views30s:234,notifs:234,sponsored:false,saleName:null,fund:null},
+];
+
+const SALE_VIDEOS = [
+  {id:1,emoji:'🌅',title:'View hoàng hôn tầng 22 — Vinhomes OP',proj:'Vinhomes Ocean Park',resident:'Chị Lan',views:142,notifs:142,budget:'1.2 triệu',spent:'840k',active:true},
+  {id:2,emoji:'🌆',title:'View sông Sài Gòn tầng 28 — Masteri',proj:'Masteri Thảo Điền',resident:'Chị Ngọc',views:317,notifs:317,budget:'3.2 triệu',spent:'2.5 triệu',active:true},
+  {id:3,emoji:'🌿',title:'Cuộc sống Eco Central — Ông Bình',proj:'Eco Central Park',resident:'Ông Bình',views:203,notifs:203,budget:'2 triệu',spent:'2 triệu',active:false},
+];
+
+let currentVideo = null;
+let vidTimer = null;
+let vidSeconds = 0;
+let notifSent = false;
+
+function renderResidentPage() {
+  const projFilter = document.getElementById('res-proj-filter').value;
+  const catFilter = document.getElementById('res-cat-filter').value;
+  const filtered = VIDEOS.filter(v =>
+    (projFilter === 'all' || v.project === projFilter) &&
+    (catFilter === 'all' || v.cat === catFilter)
+  );
+  const totalViews = filtered.reduce((s,v) => s+v.views30s, 0);
+  const totalNotifs = filtered.reduce((s,v) => s+v.notifs, 0);
+  const totalFund = filtered.filter(v=>v.fund).length;
+  document.getElementById('res-stat-total').textContent = filtered.length;
+  document.getElementById('res-stat-views').textContent = totalViews.toLocaleString();
+  document.getElementById('res-stat-notif').textContent = totalNotifs.toLocaleString();
+  document.getElementById('res-stat-fund').textContent = totalFund + ' video';
+  document.getElementById('resident-video-grid').innerHTML = filtered.map(v => `
+    <div class="vid-card" onclick="playVideo(${v.id})">
+      <div class="vid-thumb">
+        <div class="vid-thumb-emoji">${v.emoji}</div>
+        <div class="vid-play-btn">▶</div>
+        <div class="vid-duration">${v.duration}</div>
+        ${v.sponsored ? `<div class="vid-sponsored">💰 Tài trợ</div>` : ''}
+      </div>
+      <div class="vid-body">
+        <div class="vid-title">${v.title}</div>
+        <div class="vid-meta">📍 ${v.projName}</div>
+        <div class="vid-resident">
+          <div class="vid-res-av">${v.resident.av}</div>
+          <div>
+            <div class="vid-res-name">${v.resident.name}</div>
+            <div class="vid-res-loc">${v.resident.loc}</div>
+          </div>
+        </div>
+        <div class="vid-foot">
+          <div class="vid-views">👁 ${v.views30s.toLocaleString()} lượt 30s</div>
+          <div class="vid-notif">🔔 ${v.notifs} thông báo</div>
+          ${v.saleName ? `<div class="vid-sale-tag">by ${v.saleName}</div>` : ''}
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function playVideo(id) {
+  currentVideo = VIDEOS.find(v => v.id === id);
+  if (!currentVideo) return;
+  vidSeconds = 0; notifSent = false;
+  document.getElementById('vid-screen-emoji').textContent = currentVideo.emoji;
+  document.getElementById('vid-playing-title').textContent = currentVideo.title;
+  document.getElementById('vid-playing-meta').textContent = currentVideo.resident.name + ' · ' + currentVideo.projName;
+  document.getElementById('vid-timer-bar').style.width = '0%';
+  document.getElementById('vid-timer-label').textContent = '⏱ Đang xem... 0s / 30s để gửi thông báo cho sale';
+  document.getElementById('vid-notif-flash').classList.remove('show');
+  document.getElementById('vid-contact-btn').style.display = 'none';
+  document.getElementById('vid-overlay').classList.add('show');
+  clearInterval(vidTimer);
+  vidTimer = setInterval(() => {
+    vidSeconds++;
+    const pct = Math.min(vidSeconds / 30 * 100, 100);
+    document.getElementById('vid-timer-bar').style.width = pct + '%';
+    if (vidSeconds < 30) {
+      document.getElementById('vid-timer-label').textContent = '⏱ Đang xem... ' + vidSeconds + 's / 30s để gửi thông báo cho sale';
+    }
+    if (vidSeconds >= 30 && !notifSent) {
+      notifSent = true;
+      clearInterval(vidTimer);
+      document.getElementById('vid-timer-label').textContent = '✅ Đã xem đủ 30 giây!';
+      const flash = document.getElementById('vid-notif-flash');
+      document.getElementById('vid-notif-detail').textContent =
+        (currentVideo.saleName || 'Sale liên quan') + ' vừa nhận thông báo — ' + new Date().toLocaleTimeString('vi-VN');
+      flash.classList.add('show');
+      document.getElementById('vid-contact-btn').style.display = '';
+      showToast('🔔 Thông báo đã gửi cho ' + (currentVideo.saleName || 'sale'), 'ok');
+    }
+  }, 1000);
+}
+
+function stopVideo() {
+  clearInterval(vidTimer);
+  document.getElementById('vid-overlay').classList.remove('show');
+  currentVideo = null;
+}
+
+function contactSaleFromVideo() {
+  stopVideo();
+  showToast('📞 Đang kết nối với ' + (currentVideo?.saleName || 'sale') + '...', 'info');
+}
+
+function renderSaleVideoList() {
+  document.getElementById('sale-video-list').innerHTML = SALE_VIDEOS.map(v => `
+    <div class="sale-vid-row">
+      <div class="sale-vid-thumb">${v.emoji}</div>
+      <div class="sale-vid-meta">
+        <div class="sale-vid-title">${v.title}</div>
+        <div class="sale-vid-proj">📍 ${v.proj} · 👤 ${v.resident}</div>
+        <div class="sale-vid-stats">
+          <div class="sale-vid-stat">👁 <span>${v.views}</span> lượt 30s</div>
+          <div class="sale-vid-stat">🔔 <span>${v.notifs}</span> thông báo</div>
+          <div class="sale-vid-stat">💰 Ngân sách: <span>${v.budget}</span></div>
+          <div class="sale-vid-stat">Chi: <span>${v.spent}</span></div>
+        </div>
+      </div>
+      ${v.active ? `<div class="sale-vid-pulse"></div>` : `<span style="font-size:9px;color:var(--fg3);padding:2px 7px;border-radius:6px;background:var(--ink4)">Hết NS</span>`}
+    </div>`).join('');
+}
+
+function showSponsorModal() {
+  document.getElementById('sponsor-modal').style.display = 'flex';
+}
+
+function selectSpTopic(btn) {
+  document.querySelectorAll('#sp-topic-row .post-type-btn').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+}
+
+function submitSponsor() {
+  const proj = document.getElementById('sp-project').options[document.getElementById('sp-project').selectedIndex].text;
+  const budget = document.getElementById('sp-budget').value;
+  if (!budget) { showToast('Vui lòng nhập ngân sách tài trợ',''); return; }
+  document.getElementById('sponsor-modal').style.display = 'none';
+  const fmt = parseInt(budget).toLocaleString('vi-VN') + 'đ';
+  SALE_VIDEOS.unshift({id:Date.now(),emoji:'🎬',title:'Video mới · ' + proj,proj,resident:'Chờ cư dân',views:0,notifs:0,budget:fmt,spent:'0đ',active:true});
+  renderSaleVideoList();
+  showToast('🎬 Đã tạo chiến dịch tài trợ video!', 'ok');
+}
+
+
+const DEV_REQUESTS = [
+  {id:1,icon:'👔',name:'Nguyễn Minh Tuấn',company:'An Phú Real',project:'Vinhomes Ocean Park',transactions:8,value:'12.4 tỷ',status:'pending'},
+  {id:2,icon:'👩‍💼',name:'Trần Thị Hoa',company:'Sungroup Agents',project:'Eco Central Park',transactions:5,value:'8.2 tỷ',status:'pending'},
+  {id:3,icon:'🧑‍💼',name:'Lê Văn Đức',company:'PropX Team',project:'Masteri Thảo Điền',transactions:14,value:'21.7 tỷ',status:'confirmed'},
+  {id:4,icon:'👩',name:'Phạm Thị Liên',company:'Freelance',project:'Vinhomes Ocean Park',transactions:3,value:'4.8 tỷ',status:'pending'},
+  {id:5,icon:'👨',name:'Hoàng Anh Khoa',company:'Remax Vietnam',project:'The Sun Avenue',transactions:9,value:'16.3 tỷ',status:'confirmed'},
+  {id:6,icon:'👩‍💼',name:'Vũ Thị Mai',company:'CBRE Partners',project:'Eco Central Park',transactions:11,value:'18.9 tỷ',status:'pending'},
+];
+let devFilter = 'all';
+function renderDevPage() { renderDevList(); }
+function renderDevList() {
+  const items = DEV_REQUESTS.filter(r=>devFilter==='all'||r.status===devFilter);
+  document.getElementById('dev-req-list').innerHTML = items.map(r=>`
+    <div class="req-card">
+      <div class="req-icon">${r.icon}</div>
+      <div class="req-meta">
+        <div class="req-name">${r.name}</div>
+        <div class="req-detail">${r.company} · Xác nhận thành tích tại <strong>${r.project}</strong></div>
+        <div class="req-tags">
+          <span class="req-tag req-tag-proj">📦 ${r.project}</span>
+          <span class="req-tag req-tag-cnt">🤝 ${r.transactions} giao dịch</span>
+          <span class="req-tag req-tag-cnt">💰 ${r.value}</span>
+        </div>
+      </div>
+      ${r.status==='pending'?`
+        <div class="req-actions">
+          <button class="btn-confirm" onclick="confirmSale(${r.id})">✓ Xác nhận</button>
+          <button class="btn-reject" onclick="showToast('Đã từ chối yêu cầu','')">✕ Từ chối</button>
+        </div>`:`<div class="req-status-badge status-confirmed">✓ Đã xác nhận</div>`}
+    </div>`).join('');
+}
+function confirmSale(id) {
+  const r = DEV_REQUESTS.find(x=>x.id===id);
+  if(r){r.status='confirmed';renderDevList();showToast('✓ Đã xác nhận thành tích '+r.name,'ok');}
+}
+function filterDevReq(type, btn) {
+  devFilter = type;
+  document.querySelectorAll('#page-developer .fb').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  renderDevList();
+}
+
+const GIFTS=[
+  {icon:'🎁',name:'Hỗ trợ phí nội thất',desc:'Tặng gói nội thất cơ bản cho căn hộ 2PN',value:'50 triệu'},
+  {icon:'🏦',name:'Hỗ trợ lãi suất năm đầu',desc:'0% lãi suất 18 tháng đầu',value:'30 triệu'},
+  {icon:'🚗',name:'Phí gửi xe miễn phí',desc:'1 năm đầu miễn phí gửi xe',value:'12 triệu'},
+  {icon:'📱',name:'Gói smarthome',desc:'Lắp đặt thiết bị smarthome cơ bản',value:'15 triệu'},
+];
+const SALE_PRICES=[
+  {icon:'🏢',name:'Vinhomes Ocean Park',price:'3.8 tỷ',badge:'Thấp hơn TT 3%'},
+  {icon:'🌿',name:'Eco Central Park',price:'2.4 tỷ',badge:'Đúng giá TT'},
+  {icon:'🌊',name:'Masteri Thảo Điền',price:'6.2 tỷ',badge:'Thương lượng'},
+];
+const IV_QUESTIONS=[
+  'Dự án Vinhomes Ocean Park có tiện ích nổi bật nào và tiến độ bàn giao ra sao?',
+  'So sánh mức giá/m² trung bình Masteri Thảo Điền với dự án tương đương tại Quận 2?',
+  'Khi khách hỏi về pháp lý sổ đỏ Eco Central Park, bạn giải thích thế nào?',
+  'Khách phân vân đầu tư cho thuê vs ở thực tại Vinhomes Ocean Park — bạn tư vấn ra sao?',
+  'Bạn xử lý thế nào khi khách phát hiện giá bạn báo cao hơn agent khác 200 triệu?'
+];
+let ivQuestion = 1;
+function renderSalePage() {
+  document.getElementById('gift-list').innerHTML = GIFTS.map(g=>`
+    <div class="gift-item">
+      <div class="gift-icon">${g.icon}</div>
+      <div class="gift-meta"><div class="gift-name">${g.name}</div><div class="gift-desc">${g.desc}</div></div>
+      <div class="gift-val">${g.value}</div>
+    </div>`).join('');
+  document.getElementById('price-proj-list').innerHTML = SALE_PRICES.map(p=>`
+    <div class="price-proj-row">
+      <div class="price-proj-icon">${p.icon}</div>
+      <div class="price-proj-name">${p.name}</div>
+      <div class="price-proj-price">${p.price}</div>
+      <div class="price-proj-badge">${p.badge}</div>
+    </div>`).join('');
+  renderSaleVideoList();
+}
+function sendIvMsg() {
+  const inp = document.getElementById('iv-inp');
+  const msg = inp.value.trim(); if(!msg) return;
+  const chat = document.getElementById('iv-chat');
+  chat.innerHTML += `<div class="ai-msg from-user"><div class="ai-msg-label">Bạn</div>${msg}</div>`;
+  inp.value = ''; chat.scrollTop = chat.scrollHeight;
+  if(ivQuestion < 5) {
+    ivQuestion++;
+    document.getElementById('iv-progress').textContent = 'Câu '+ivQuestion+'/5';
+    setTimeout(()=>{
+      chat.innerHTML += `<div class="ai-msg from-ai"><div class="ai-msg-label">PropMap AI</div>Trả lời tốt! Câu tiếp theo:<br><br><strong>${IV_QUESTIONS[ivQuestion-1]}</strong></div>`;
+      chat.scrollTop = chat.scrollHeight;
+    }, 900);
+  } else {
+    setTimeout(()=>{
+      chat.innerHTML += `<div class="ai-msg from-ai"><div class="ai-msg-label">PropMap AI</div>🎉 Hoàn thành! Kết quả đánh giá sẽ gửi trong 24h. Badge <strong>"Chuyên viên xác nhận"</strong> sẽ hiển thị trên hồ sơ của bạn.</div>`;
+      document.getElementById('iv-progress').textContent='✓ Hoàn thành';
+      document.getElementById('iv-progress').style.color='var(--emerald)';
+      chat.scrollTop = chat.scrollHeight;
+      showToast('🏆 Hoàn thành bài phỏng vấn AI!','ok');
+    }, 900);
+  }
+}
+
+
+// ═══════════════════════════════════════════
+// GROUP BUY
+// ═══════════════════════════════════════════
+const GB_GROUPS = [
+  {
+    id:1, emoji:'🏙', name:'Vinhomes Ocean Park — Block S', proj:'Ecopark, Hưng Yên',
+    originalPrice:4.2, currentPrice:3.45, unit:'tỷ/căn',
+    members:312, tags:['hot','closing'],
+    milestones:[
+      {count:50,  price:4.0,  disc:'5%',   label:'50 người'},
+      {count:100, price:3.8,  disc:'10%',  label:'100 người'},
+      {count:200, price:3.6,  disc:'14%',  label:'200 người'},
+      {count:300, price:3.5,  disc:'17%',  label:'300 người'},
+      {count:500, price:3.35, disc:'20%',  label:'500 người'},
+    ],
+    saleName:'Anh Minh · PropX (thuật toán chọn)', saleScore:94,
+    countdown:'02:14:33', joined:false,
+    fomoMsg:'🔥 18 người vừa tham gia trong 10 phút qua — còn 188 chỗ đến mốc -20%!',
+    nextMilestone:500, viewingNow:47,
+  },
+  {
+    id:2, emoji:'🌿', name:'Masteri West Heights — Tầng cao', proj:'Tây Hồ Tây, Hà Nội',
+    originalPrice:6.8, currentPrice:5.78, unit:'tỷ/căn',
+    members:189, tags:['hot'],
+    milestones:[
+      {count:50,  price:6.5,  disc:'4%',   label:'50 người'},
+      {count:100, price:6.1,  disc:'10%',  label:'100 người'},
+      {count:150, price:5.9,  disc:'13%',  label:'150 người'},
+      {count:250, price:5.7,  disc:'16%',  label:'250 người'},
+      {count:400, price:5.44, disc:'20%',  label:'400 người'},
+    ],
+    saleName:'Chị Hoa · Sungroup (thuật toán chọn)', saleScore:91,
+    countdown:'05:42:10', joined:false,
+    fomoMsg:'⚡ Nhóm này đang tăng trưởng 23 người/giờ — đang tiến đến mốc -16%!',
+    nextMilestone:250, viewingNow:31,
+  },
+  {
+    id:3, emoji:'☀️', name:'Sunshine City — Penthouse Block A', proj:'Ciputra, Hà Nội',
+    originalPrice:12.5, currentPrice:10.25, unit:'tỷ/căn',
+    members:94, tags:['new'],
+    milestones:[
+      {count:30,  price:12.0, disc:'4%',   label:'30 người'},
+      {count:60,  price:11.2, disc:'10%',  label:'60 người'},
+      {count:100, price:10.5, disc:'16%',  label:'100 người'},
+      {count:150, price:10.0, disc:'20%',  label:'150 người'},
+      {count:200, price:9.5,  disc:'24%',  label:'200 người'},
+    ],
+    saleName:'Anh Khoa · CBRE (thuật toán chọn)', saleScore:88,
+    countdown:'11:20:05', joined:false,
+    fomoMsg:'🆕 Nhóm mới mở — tham gia sớm để khóa giá tốt trước khi đông người!',
+    nextMilestone:100, viewingNow:19,
+  },
+  {
+    id:4, emoji:'🌊', name:'Eco Central Park — View hồ', proj:'Vinh, Nghệ An',
+    originalPrice:2.8, currentPrice:2.38, unit:'tỷ/căn',
+    members:441, tags:['hot','closing'],
+    milestones:[
+      {count:100, price:2.7,  disc:'4%',   label:'100 người'},
+      {count:200, price:2.6,  disc:'7%',   label:'200 người'},
+      {count:350, price:2.45, disc:'12%',  label:'350 người'},
+      {count:450, price:2.35, disc:'16%',  label:'450 người'},
+      {count:600, price:2.24, disc:'20%',  label:'600 người'},
+    ],
+    saleName:'Chị Vũ · CBRE (thuật toán chọn)', saleScore:96,
+    countdown:'00:48:17', joined:false,
+    fomoMsg:'🚨 CHỈ CÒN 9 NGƯỜI để mở khóa mốc -16%! Đừng để người khác hưởng giá tốt!',
+    nextMilestone:450, viewingNow:63,
+  },
+  {
+    id:5, emoji:'🏗', name:'The Matrix One — căn 2PN', proj:'Mỹ Đình, Hà Nội',
+    originalPrice:5.4, currentPrice:4.86, unit:'tỷ/căn',
+    members:67, tags:['new'],
+    milestones:[
+      {count:30,  price:5.2,  disc:'4%',   label:'30 người'},
+      {count:70,  price:4.9,  disc:'9%',   label:'70 người'},
+      {count:120, price:4.6,  disc:'15%',  label:'120 người'},
+      {count:200, price:4.3,  disc:'20%',  label:'200 người'},
+    ],
+    saleName:'Đang chọn sale tốt nhất...', saleScore:null,
+    countdown:'23:00:00', joined:false,
+    fomoMsg:'🤖 Thuật toán PropMap đang phân tích để chọn sale tốt nhất cho nhóm này!',
+    nextMilestone:70, viewingNow:11,
+  },
+  {
+    id:6, emoji:'🌆', name:'Vinhomes Grand Park — The Manhattan', proj:'TP.HCM',
+    originalPrice:3.6, currentPrice:2.88, unit:'tỷ/căn',
+    members:528, tags:['hot'],
+    milestones:[
+      {count:100, price:3.4,  disc:'6%',   label:'100 người'},
+      {count:200, price:3.2,  disc:'11%',  label:'200 người'},
+      {count:350, price:3.0,  disc:'17%',  label:'350 người'},
+      {count:500, price:2.88, disc:'20%',  label:'500 người'},
+      {count:700, price:2.7,  disc:'25%',  label:'700 người'},
+    ],
+    saleName:'Anh Tuấn · An Phú Real (thuật toán chọn)', saleScore:92,
+    countdown:'08:15:44', joined:false,
+    fomoMsg:'💎 Nhóm lớn nhất hôm nay — 528 người đã tin tưởng tham gia. Mốc -25% chỉ còn 172 người!',
+    nextMilestone:700, viewingNow:88,
+  },
+];
+
+let gbFilter = 'all';
+let gbSort = 'discount';
+let currentGBGroup = null;
+let gbCountdownTimers = {};
+
+function openGroupBuy() {
+  document.getElementById('groupbuy-overlay').style.display = 'block';
+  renderGBCards();
+  startLiveCounter();
+  startCountdowns();
+}
+
+function closeGroupBuy() {
+  document.getElementById('groupbuy-overlay').style.display = 'none';
+  Object.values(gbCountdownTimers).forEach(clearInterval);
+}
+
+function filterGB(type, btn) {
+  gbFilter = type;
+  document.querySelectorAll('.gb-ftag').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  renderGBCards();
+}
+
+function sortGB(val) { gbSort = val; renderGBCards(); }
+
+function renderGBCards() {
+  // Chỉ lấy 2 dự án hot nhất — được thuật toán chọn
+  const groups = GB_GROUPS.filter(g => g.tags.includes('hot')).slice(0, 2);
+
+  document.getElementById('gb-cards').innerHTML = groups.map((g, idx) => {
+    const disc = Math.round((1 - g.currentPrice / g.originalPrice) * 100);
+    const maxMilestone = g.milestones[g.milestones.length - 1].count;
+    const nextM = g.milestones.find(m => m.count > g.members);
+    const pct = Math.min(g.members / maxMilestone * 100, 100);
+    const avatars = ['👨','👩','👴','👩‍👦','🧑','👨‍💼','👩‍⚕️','👨‍🎓'].slice(0,6);
+    const isTopPick = idx === 0;
+
+    return `<div class="gb-card gb-card-hot gb-card-featured" onclick="openJoinModal(${g.id})">
+      ${isTopPick ? `<div class="gb-top-pick-banner">⭐ DEAL SỐ 1 HÔM NAY — THUẬT TOÁN CHỌN</div>` : `<div class="gb-top-pick-banner" style="background:linear-gradient(135deg,rgba(46,143,255,.9),rgba(165,107,250,.9))">💎 DEAL SỐ 2 — CƠ HỘI VÀNG</div>`}
+
+      <div class="gb-card-top" style="padding:16px 16px 12px">
+        <div class="gb-card-emoji" style="width:64px;height:64px;font-size:34px;border-radius:14px">${g.emoji}</div>
+        <div style="flex:1;min-width:0">
+          <div class="gb-card-badges">
+            <span class="gb-badge gb-badge-hot">🔥 Hot</span>
+            ${g.tags.includes('closing') ? '<span class="gb-badge gb-badge-closing">⏰ Sắp chốt</span>' : ''}
+            <span style="font-size:8px;color:var(--ruby);padding:2px 7px;border-radius:6px;background:rgba(255,77,109,.1);font-weight:700;border:1px solid rgba(255,77,109,.2)">👁 ${g.viewingNow} đang xem ngay</span>
+          </div>
+          <div class="gb-card-name" style="font-size:15px">${g.name}</div>
+          <div class="gb-card-loc" style="font-size:11px">📍 ${g.proj}</div>
+        </div>
+      </div>
+
+      <div class="gb-price-block" style="padding:0 16px 14px">
+        <div class="gb-price-row" style="margin-bottom:6px">
+          <div>
+            <div class="gb-price-original" style="font-size:13px">${g.originalPrice.toFixed(1)} ${g.unit}</div>
+            <div style="display:flex;align-items:baseline;gap:8px">
+              <span class="gb-price-current" style="font-size:28px">${g.currentPrice.toFixed(2)}</span>
+              <span class="gb-price-unit" style="font-size:13px">${g.unit}</span>
+            </div>
+          </div>
+          <div class="gb-discount-tag" style="font-size:16px;padding:6px 14px">-${disc}%</div>
+        </div>
+        <div style="font-size:11px;color:var(--emerald);font-weight:700">
+          💰 Tiết kiệm <span style="font-size:14px;font-family:'Playfair Display',serif">${((g.originalPrice - g.currentPrice)*1000).toFixed(0)} triệu</span>/căn so với mua lẻ
+        </div>
+      </div>
+
+      <div class="gb-members-block" style="padding:12px 16px 16px">
+        <div class="gb-members-row" style="margin-bottom:10px">
+          <div class="gb-avatars">${avatars.map(a=>`<div class="gb-av">${a}</div>`).join('')}</div>
+          <span class="gb-member-count" style="font-size:15px">${g.members.toLocaleString()}</span>
+          <span class="gb-member-sub">người đã tham gia</span>
+          ${nextM ? `<span class="gb-next-milestone" style="font-size:11px">+${nextM.count - g.members} → -${nextM.disc}</span>` : '<span class="gb-next-milestone" style="color:var(--emerald)">🏆 Max!</span>'}
+        </div>
+
+        <div class="gb-prog-wrap">
+          <div class="gb-prog-label" style="font-size:10px"><span>0</span><span>${maxMilestone} người → -${g.milestones[g.milestones.length-1].disc}</span></div>
+          <div class="gb-prog-track" style="height:10px"><div class="gb-prog-fill" style="width:${pct}%"></div></div>
+        </div>
+
+        <div class="gb-milestones" style="margin-bottom:12px">
+          ${g.milestones.map(m => `<div class="gb-milestone ${m.count <= g.members ? 'reached' : ''}">
+            <div class="gb-milestone-tick"></div>${m.disc}
+          </div>`).join('')}
+        </div>
+
+        <!-- FOMO strip inline -->
+        <div style="background:rgba(255,77,109,.08);border:1px solid rgba(255,77,109,.2);border-radius:8px;padding:8px 11px;margin-bottom:12px;font-size:10px;color:var(--ruby);font-weight:600">
+          ${g.fomoMsg}
+        </div>
+
+        <div class="gb-card-foot" style="gap:10px">
+          <div class="gb-countdown" style="font-size:11px">⏱ <span class="gb-cd" data-id="${g.id}">${g.countdown}</span></div>
+          <button class="gb-btn-join ${g.joined?'joined':''}" style="font-size:13px;padding:11px 20px" onclick="event.stopPropagation();openJoinModal(${g.id})">
+            ${g.joined ? '✓ Đã tham gia' : '🔥 Tham gia ngay'}
+          </button>
+        </div>
+        <div class="gb-sale-badge" style="margin-top:8px;font-size:10px">
+          🤖 ${g.saleName}${g.saleScore ? ` <span style="color:var(--gold);font-weight:700">Score ${g.saleScore}</span>` : ''}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+
+function openJoinModal(id) {
+  currentGBGroup = GB_GROUPS.find(g => g.id === id);
+  if (!currentGBGroup) return;
+  const g = currentGBGroup;
+  const disc = Math.round((1 - g.currentPrice / g.originalPrice) * 100);
+
+  document.getElementById('gb-join-emoji').textContent = g.emoji;
+  document.getElementById('gb-join-title').textContent = g.name;
+  document.getElementById('gb-join-proj').textContent = '📍 ' + g.proj + ' · ' + g.members.toLocaleString() + ' người đang tham gia';
+
+  // Build price ladder
+  const ladder = g.milestones.map(m => {
+    const unlocked = m.count <= g.members;
+    const active = !unlocked && g.milestones.find(x => x.count > g.members)?.count === m.count;
+    const cls = unlocked ? 'unlocked' : active ? 'active' : '';
+    const icon = unlocked ? '✅' : active ? '🎯' : '🔒';
+    return `<div class="gb-ladder-row ${cls}">
+      <div class="gb-ladder-milestone ${cls}">${icon} ${m.label}</div>
+      <div class="gb-ladder-price" style="color:${unlocked?'var(--emerald)':active?'var(--ruby)':'var(--fg3)'}">${(m.price).toFixed(2)} tỷ</div>
+      <div class="gb-ladder-disc ${cls || 'locked'}">${m.disc}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('gb-price-ladder').innerHTML = ladder;
+
+  // Status
+  const nextM = g.milestones.find(m => m.count > g.members);
+  const prevM = [...g.milestones].reverse().find(m => m.count <= g.members);
+  const base = prevM ? prevM.count : 0;
+  const target = nextM ? nextM.count : g.milestones[g.milestones.length-1].count;
+  const pct = Math.min((g.members - base) / (target - base) * 100, 100);
+
+  document.getElementById('gb-join-cur-label').textContent = `Giá hiện tại: ${g.currentPrice.toFixed(2)} tỷ (-${disc}%)`;
+  document.getElementById('gb-join-next-label').textContent = nextM ? `Mốc tiếp: ${nextM.count} người → -${nextM.disc}` : '🏆 Đã đạt giá tốt nhất!';
+  document.getElementById('gb-join-prog-bar').style.width = pct + '%';
+  document.getElementById('gb-join-members-count').textContent = `${g.members.toLocaleString()} người hiện tại`;
+  document.getElementById('gb-join-next-milestone').textContent = nextM ? `Cần thêm ${nextM.count - g.members} người nữa` : '';
+  document.getElementById('gb-fomo-text').textContent = g.fomoMsg;
+  document.getElementById('gb-join-cta').textContent = g.joined ? '✓ Đã tham gia nhóm này' : '🔥 Tham gia ngay — Khóa giá này!';
+
+  document.getElementById('gb-join-modal').style.display = 'flex';
+}
+
+function closeJoinModal() {
+  document.getElementById('gb-join-modal').style.display = 'none';
+}
+
+function joinGroupBuy() {
+  if (!currentGBGroup || currentGBGroup.joined) return;
+  currentGBGroup.joined = true;
+  currentGBGroup.members++;
+
+  // Check milestone unlock
+  const newNext = currentGBGroup.milestones.find(m => m.count <= currentGBGroup.members);
+  const disc = Math.round((1 - currentGBGroup.currentPrice / currentGBGroup.originalPrice) * 100);
+
+  closeJoinModal();
+  renderGBCards();
+
+  // Update stats
+  const total = GB_GROUPS.reduce((s,g) => s+g.members, 0);
+  document.getElementById('gbs-buyers').textContent = total.toLocaleString();
+  document.getElementById('gbs-groups').textContent = GB_GROUPS.filter(g=>!g.tags.includes('closing')||true).length;
+
+  showToast('🎉 Đã tham gia nhóm mua chung! Sale sẽ liên hệ bạn sớm.', 'ok');
+  setTimeout(() => showToast(`👥 +1! Nhóm ${currentGBGroup.name.split('—')[0].trim()} giờ có ${currentGBGroup.members} người`, 'info'), 2000);
+}
+
+// Live counter animation
+function startLiveCounter() {
+  let base = 247;
+  setInterval(() => {
+    base += Math.floor(Math.random() * 3);
+    const el = document.getElementById('gb-live-text');
+    if (el) el.textContent = base.toLocaleString() + ' người đang tham gia nhóm mua chung ngay lúc này';
+  }, 4000);
+
+  // Also animate viewing now counts
+  setInterval(() => {
+    GB_GROUPS.forEach(g => {
+      g.viewingNow = Math.max(5, g.viewingNow + Math.floor(Math.random()*5) - 2);
+    });
+  }, 5000);
+}
+
+// Countdown timers
+function startCountdowns() {
+  Object.values(gbCountdownTimers).forEach(clearInterval);
+
+  // Refresh countdown (next algo pick)
+  let refreshSecs = 15*3600 + 42*60 + 18;
+  gbCountdownTimers['refresh'] = setInterval(() => {
+    refreshSecs = Math.max(0, refreshSecs - 1);
+    const h = Math.floor(refreshSecs/3600);
+    const m = Math.floor((refreshSecs%3600)/60);
+    const s = refreshSecs%60;
+    const el = document.getElementById('gb-refresh-countdown');
+    if (el) el.textContent = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  }, 1000);
+  GB_GROUPS.forEach(g => {
+    let parts = g.countdown.split(':').map(Number);
+    gbCountdownTimers[g.id] = setInterval(() => {
+      parts[2]--;
+      if (parts[2] < 0) { parts[2] = 59; parts[1]--; }
+      if (parts[1] < 0) { parts[1] = 59; parts[0]--; }
+      if (parts[0] < 0) { parts[0] = 0; parts[1] = 0; parts[2] = 0; }
+      g.countdown = parts.map(p => String(p).padStart(2,'0')).join(':');
+      document.querySelectorAll(`.gb-cd[data-id="${g.id}"]`).forEach(el => {
+        el.textContent = g.countdown;
+        if (parts[0] === 0 && parts[1] < 30) el.style.color = 'var(--ruby)';
+      });
+    }, 1000);
+  });
+}
+
+// ═══════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════
+filterProjects();
+setTimeout(() => showToast('💡 Click lên bản đồ để tìm dự án theo bán kính', 'info'), 1000);
+</script>
+</body>
+</html>
